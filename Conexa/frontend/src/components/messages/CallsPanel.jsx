@@ -1,0 +1,3 @@
+import React from "react";
+const time=v=>{if(!v)return "";const d=new Date(v);return Number.isNaN(d.getTime())?"":d.toLocaleDateString([], {month:"short",day:"numeric"});};
+export default function CallsPanel({calls=[],onStartCall}){return <div className="panel-list">{!calls.length?<div className="panel-empty"><div>☎</div><h3>No recent calls</h3><p>Start a voice or video call from a conversation.</p></div>:calls.map((c,i)=><div className="call-item" key={c._id||c.id||i}><span className="conversation-avatar">☎</span><span><strong>{c.contact?.name||c.user?.name||c.name||"Call"}</strong><small>{c.type==="video"?"Video":"Voice"} · {time(c.createdAt||c.startedAt)}</small></span><button onClick={()=>onStartCall?.(c.type==="video"?"video":"voice")}>↗</button></div>)}</div>;}

@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+:root {
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 320px;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+/* conexa-theme */
+:root {
+  --color-indigo-50: #fff1f5;
+  --color-indigo-100: #ffe4ec;
+  --color-indigo-200: #fecdda;
+  --color-indigo-300: #fda4bd;
+  --color-indigo-400: #fb7199;
+  --color-indigo-500: #e8467c;
+  --color-indigo-600: #d12e67;
+  --color-indigo-700: #b01f53;
+  --color-indigo-800: #8f1c47;
+  --color-indigo-900: #6b1536;
+  --color-violet-50: #fff1f5;
+  --color-violet-100: #ffe4ec;
+  --color-violet-200: #fecdda;
+  --color-violet-300: #fda4bd;
+  --color-violet-400: #fb7199;
+  --color-violet-500: #e8467c;
+  --color-violet-600: #d12e67;
+  --color-violet-700: #b01f53;
+  --color-violet-800: #8f1c47;
+  --color-violet-900: #6b1536;
+  --color-fuchsia-50: #fff1f5;
+  --color-fuchsia-100: #ffe4ec;
+  --color-fuchsia-200: #fecdda;
+  --color-fuchsia-300: #fda4bd;
+  --color-fuchsia-400: #fb7199;
+  --color-fuchsia-500: #e8467c;
+  --color-fuchsia-600: #d12e67;
+  --color-fuchsia-700: #b01f53;
+  --color-fuchsia-800: #8f1c47;
+  --color-fuchsia-900: #6b1536;
+  --color-purple-50: #fff1f5;
+  --color-purple-100: #ffe4ec;
+  --color-purple-200: #fecdda;
+  --color-purple-300: #fda4bd;
+  --color-purple-400: #fb7199;
+  --color-purple-500: #e8467c;
+  --color-purple-600: #d12e67;
+  --color-purple-700: #b01f53;
+  --color-purple-800: #8f1c47;
+  --color-purple-900: #6b1536;
+}
+
+/* sidebar */
+aside { background: linear-gradient(180deg, #2b1a3f, #3d1e45) !important; border-color: #2b1a3f !important; }
+aside a, aside button { color: #e9d5f5; transition: 0.2s; }
+aside a:hover, aside button:hover { background: rgba(251, 146, 108, 0.22) !important; color: #ffd9c7 !important; }
+aside [aria-current="page"], aside .bg-indigo-50 {
+  background: linear-gradient(135deg, #e8467c, #fb8a5c) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 16px rgba(232, 70, 124, 0.35);
+}
+aside [aria-current="page"] svg, aside .bg-indigo-50 svg { color: #fff !important; }
+
+/* top header */
+header { background: linear-gradient(100deg, #4a2463, #b9376f 60%, #ee7a58) !important; border: 0 !important; }
+header h1, header h2, header p, header button, header a, header svg { color: #fff !important; }
+header button:hover, header a:hover { background: rgba(43, 26, 63, 0.35) !important; }
+
+/* chat page */
+.cx-list.cx-list { background: #fff6f1; border-color: #fbdccf; }
+.cx-list input { background: #fff; border-color: #fbdccf; }
+.cx-thread.cx-thread { background: linear-gradient(150deg, #fff4ec, #fdeaf2 55%, #f1eafd); }
+
+/* main buttons */
+button.bg-indigo-500 { background: linear-gradient(135deg, #e8467c, #fb8a5c); }
+button.bg-indigo-500:hover { filter: brightness(0.93); }
+/* conexa ai button */
+header [class*="bg-indigo-50"] {
+  background: rgba(43, 26, 63, 0.4) !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  color: #fff !important;
+}
+header [class*="bg-indigo-50"]:hover {
+  background: #2b1a3f !important;
+}

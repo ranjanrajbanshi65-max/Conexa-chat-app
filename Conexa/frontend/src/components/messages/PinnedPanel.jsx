@@ -1,0 +1,2 @@
+import React from "react";
+export default function PinnedPanel({messages=[],onOpenConversation}){return <div className="panel-list">{!messages.length?<div className="panel-empty"><div>📌</div><h3>No pinned messages</h3><p>Pinned messages will appear here.</p></div>:messages.map((m,i)=><button className="panel-item" key={m.id||m._id||i} onClick={()=>onOpenConversation?.(m.conversation||m)}><span>📌</span><span><strong>{m.sender?.name||m.conversation?.name||"Pinned message"}</strong><small>{m.content||"Pinned message"}</small></span></button>)}</div>;}

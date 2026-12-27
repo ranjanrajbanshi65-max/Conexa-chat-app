@@ -1,0 +1,52 @@
+:root{--cx-bg:#0a0e14;--cx-card:#121820;--cx-ink:#eef1f7;--cx-mute:#94a3b8;--cx-line:#263040;--cx-accent:#6366f1;--cx-chat:#0f172a;--cx-bubble:#6366f1}
+:root[data-theme=light]{--cx-bg:#f6f7f9;--cx-card:#fff;--cx-ink:#172033;--cx-mute:#667085;--cx-line:#e4e7ec}
+:root[data-theme=purple]{--cx-bg:#1b1030;--cx-card:#271845;--cx-ink:#f3edff;--cx-mute:#b9a8dd;--cx-line:#43306b}
+:root[data-theme=emerald]{--cx-bg:#06231c;--cx-card:#0c3329;--cx-ink:#e8fff6;--cx-mute:#93c9b5;--cx-line:#1d5345}
+:root[data-theme=midnight-blue]{--cx-bg:#070d24;--cx-card:#101a3d;--cx-ink:#eaf0ff;--cx-mute:#97a6d4;--cx-line:#25336a}
+:root.cx-contrast{--cx-mute:var(--cx-ink);--cx-line:var(--cx-ink)}
+:root.cx-still *{animation:none!important;transition:none!important}
+:root.cx-focus :focus-visible{outline-width:4px!important}
+
+.cx-settings{display:grid;grid-template-columns:19rem 1fr;width:100%;height:100vh;overflow:hidden;background:var(--cx-bg);color:var(--cx-ink);font-family:system-ui,sans-serif}
+.cx-settings *{box-sizing:border-box}
+.cx-settings :focus-visible{outline:2px solid var(--cx-accent);outline-offset:2px}
+.cx-nav{display:flex;flex-direction:column;gap:.75rem;padding:1.25rem;background:var(--cx-card);border-right:1px solid var(--cx-line);min-height:0}
+.cx-nav h1{margin:0;font-size:1.4rem}
+.cx-tabs{display:flex;flex-direction:column;gap:.25rem;overflow:auto}
+.cx-tabs button{border:0;background:none;color:var(--cx-mute);text-align:left;padding:.65rem .8rem;border-radius:.7rem;font:600 .875rem system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.cx-tabs button[aria-current=page]{background:var(--cx-accent);color:#fff}
+.cx-main{overflow:auto;padding:1rem 2rem 4rem;min-width:0}
+.cx-main section{max-width:46rem}
+.cx-main h2{font-size:1.25rem}
+.cx-status{min-height:1.2rem;margin:0;color:var(--cx-mute);font-size:.8rem}
+.cx-card{background:var(--cx-card);border:1px solid var(--cx-line);border-radius:1rem;padding:.25rem 1.25rem;margin-bottom:1rem}
+.cx-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--cx-line);font-size:.9rem;font-weight:600}
+.cx-row:last-child{border-bottom:0}
+.cx-compact .cx-row{padding:.4rem 0}
+.cx-settings input:not([type=checkbox]),.cx-settings select{background:var(--cx-bg);color:var(--cx-ink);border:1px solid var(--cx-line);border-radius:.6rem;padding:.5rem .7rem;font:inherit;max-width:100%}
+.cx-row input:not([type=checkbox]),.cx-row select{width:14rem;max-width:50%}
+.cx-settings input[type=color]{width:3.5rem!important;height:2.25rem;padding:.2rem!important}
+.cx-settings .cx-toggle{appearance:none;flex:none;width:2.75rem;height:1.5rem;margin:0;border-radius:2rem;background:var(--cx-line);position:relative;cursor:pointer}
+.cx-toggle::after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.1rem;height:1.1rem;border-radius:50%;background:#fff;transition:left .15s}
+.cx-settings .cx-toggle:checked{background:var(--cx-accent)}
+.cx-toggle:checked::after{left:1.45rem}
+.cx-btn{background:none;color:var(--cx-ink);border:1px solid var(--cx-line);border-radius:.6rem;padding:.45rem .8rem;font:600 .8rem system-ui,sans-serif;cursor:pointer}
+.cx-btn:disabled{opacity:.5;cursor:default}
+.cx-btn[aria-pressed=true]{background:var(--cx-accent);color:#fff}
+.cx-days{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25rem}
+.cx-form{display:flex;flex-wrap:wrap;gap:.5rem;padding:.75rem 0}
+.cx-preview{background:var(--cx-chat);border-radius:1rem;padding:.25rem 1rem;margin-bottom:1rem;color:#fff}
+.cx-preview p{width:fit-content;background:#334155;padding:.5rem .8rem;border-radius:.8rem}
+.cx-preview .me{margin-left:auto;background:var(--cx-bubble)}
+
+@media (max-width:700px){
+  .cx-settings{display:block;height:auto;min-height:100vh;overflow:visible}
+  .cx-nav{border-right:0;border-bottom:1px solid var(--cx-line)}
+  .cx-tabs{flex-direction:row}
+  .cx-main{padding:1rem}
+}
+.cx-overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:1rem;background:#0009}
+.cx-dialog{width:100%;max-width:24rem;background:var(--cx-card);border:1px solid var(--cx-line);border-radius:1rem;padding:1.25rem}
+.cx-dialog label{display:block;margin-bottom:.75rem;font-size:.85rem}
+.cx-dialog label input{display:block;width:100%;margin-top:.25rem}
+.cx-dialog button{margin-right:.5rem}

@@ -1,0 +1,3 @@
+import React from "react";
+const initials=n=>(n||"U").split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase();
+export default function UnreadPanel({conversations=[],onOpenConversation}){return <div className="panel-list">{!conversations.length?<div className="panel-empty"><div>✓</div><h3>All caught up</h3><p>You have no unread conversations.</p></div>:conversations.map(c=><button className="panel-item" key={c.id} onClick={()=>onOpenConversation(c)}><span className="conversation-avatar">{initials(c.name)}</span><span><strong>{c.name}</strong><small>{c.lastMessage||"Unread message"}</small></span><b>{c.unreadCount}</b></button>)}</div>;}
