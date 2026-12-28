@@ -2,9 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { SECTIONS, DEFAULTS } from "./settingsConfig";
 import { applyAppearance, readCache, CACHE_KEY } from "./appearance";
-import { ACTIONS, ActionDialog } from "./actions";
+import { ACTIONS, ActionPanel } from "./actions";
+import "./settings.css";
 
 const API = "http://localhost:5000";
+const ICONS = { account: "👤", privacy: "🔒", security: "🛡️", chat: "💬", groups: "👥", media: "🖼️",
+  discover: "🧭", advanced: "⚙️", appearance: "🎨", notifications: "🔔" };
+const icon = (key) => ICONS[String(key).split("_")[0]] || "⚙️";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 async function api(path, method = "GET", body) {
@@ -19,14 +23,10 @@ async function api(path, method = "GET", body) {
   return data;
 }
 
-function Control({ item, value, onChange, onOpen }) {
+function Control({ item, value, onChange }) {
   const props = { "aria-label": item.label };
-  if (item.type === "action" && ACTIONS[item.key])
-    return <button className="cx-btn" onClick={() => onOpen(item)}>Open</button>;
-  if (item.type === "action")
-    return <button className="cx-btn" disabled title="Not built yet">Coming soon</button>;
   if (item.type === "toggle")
-    return <input {...props} type="checkbox" role="switch" className="cx-toggle" checked={value}
+    return <input {...props} type="checkbox" role="switch" className="cxs-toggle" checked={value}
       onChange={(e) => onChange(e.target.checked)} />;
   if (item.type === "select")
     return <select {...props} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -35,8 +35,8 @@ function Control({ item, value, onChange, onOpen }) {
   if (item.type === "days") {
     const picked = value ? value.split(",") : [];
     const flip = (d) => onChange(DAYS.filter((x) => (x === d ? !picked.includes(d) : picked.includes(x))).join(","));
-    return <div className="cx-days">{DAYS.map((d) =>
-      <button key={d} type="button" aria-pressed={picked.includes(d)} className="cx-btn" onClick={() => flip(d)}>{d}</button>)}
+    return <div className="cxs-days">{DAYS.map((d) =>
+      <button key={d} type="button" aria-pressed={picked.includes(d)} className="cxs-btn" onClick={() => flip(d)}>{d}</button>)}
     </div>;
   }
   return <input {...props} type={item.type} value={value} maxLength={200} onChange={(e) => onChange(e.target.value)} />;
@@ -46,7 +46,7 @@ export default function Settings() {
   const { user } = useAuth();
   const [active, setActive] = useState(SECTIONS[0].id);
   const [query, setQuery] = useState("");
-  const [values, setValues] = useState(readCache);
+  const [values, setValues] = useState(() => ({ ...DEFAULTS, ...readCache() }));
   const [status, setStatus] = useState("");
   const [dialog, setDialog] = useState(null);
   const [accounts, setAccounts] = useState(user?.connectedAccounts || []);
@@ -54,23 +54,35 @@ export default function Settings() {
   const pending = useRef({});
   const timer = useRef(null);
 
-  const flush = async () => {
+  const saving = useRef(Promise.resolve());
+
+  const flush = () => {
     clearTimeout(timer.current);
-    const changes = pending.current;
-    if (!Object.keys(changes).length) return;
-    pending.current = {};
-    try {
-      await api("/api/settings", "PATCH", { changes });
-      setStatus("");
-    } catch (err) {
-      pending.current = { ...changes, ...pending.current };
-      setStatus(`Not saved: ${err.message}. It will retry on your next change.`);
-    }
+    saving.current = saving.current.then(async () => {
+      const changes = pending.current;
+      if (!Object.keys(changes).length) return;
+      pending.current = {};
+      try {
+        await api("/api/settings", "PATCH", { changes });
+        setStatus("");
+      } catch (err) {
+        pending.current = { ...changes, ...pending.current };
+        setStatus(`Not saved: ${err.message}. It will retry on your next change.`);
+      }
+    });
+    return saving.current;
   };
+
+  useEffect(() => { setAccounts(user?.connectedAccounts || []); }, [user]);
 
   useEffect(() => {
     api("/api/settings")
-      .then((data) => setValues((now) => ({ ...now, ...data.values, ...pending.current })))
+      .then((data) => setValues((now) => {
+        const next = { ...now, ...data.values, ...pending.current };
+        if (!next.appearance_save_theme_preference_in_database)
+          next.appearance_theme = now.appearance_theme;
+        return next;
+      }))
       .catch(() => setStatus("Could not load from the server. Showing this device's copy."));
     return () => { flush(); };
   }, []);
@@ -96,12 +108,12 @@ export default function Settings() {
       const data = await api("/api/accounts/link", "POST", { ...form, providerAccountId: `${form.provider}_${Date.now()}` });
       setAccounts(data.connectedAccounts);
       setForm({ ...form, name: "", username: "" });
-    } catch { setStatus("Could not add the account."); }
+    } catch (err) { setStatus(`Could not add the account: ${err.message}`); }
   };
 
   const unlink = async (id) => {
     try { setAccounts((await api(`/api/accounts/unlink/${id}`, "DELETE")).connectedAccounts); }
-    catch { setStatus("Could not remove the account."); }
+    catch (err) { setStatus(`Could not remove the account: ${err.message}`); }
   };
 
   const q = query.trim().toLowerCase();
@@ -111,60 +123,76 @@ export default function Settings() {
     : SECTIONS.filter((s) => s.id === active);
   const compact = values.appearance_compact_and_comfortable_layout === "Compact";
 
+  const row = (item) => {
+    const head = (desc) => (
+      <>
+        <span className="cxs-icon" aria-hidden="true">{icon(item.key)}</span>
+        <span className="cxs-grow"><b>{item.label}</b>{desc && <small>{desc}</small>}</span>
+      </>
+    );
+    if (item.type !== "action")
+      return (
+        <div className="cxs-row" key={item.key}>
+          {head()}
+          <Control item={item} value={values[item.key] ?? DEFAULTS[item.key]} onChange={(v) => change(item.key, v)} />
+        </div>
+      );
+    const action = ACTIONS[item.key];
+    return (
+      <button type="button" className="cxs-row" key={item.key} disabled={!action} onClick={() => setDialog(item)}>
+        {head(action ? action.desc : "Coming soon")}
+        {action && <span className="cxs-chevron" aria-hidden="true">›</span>}
+      </button>
+    );
+  };
+
   return (
-    <div className={`cx-settings${compact ? " cx-compact" : ""}`}>
-      <nav className="cx-nav">
+    <div className={`cxs-settings${compact ? " cxs-compact" : ""}`}>
+      <nav className="cxs-nav">
         <h1>Settings</h1>
-        <input type="search" value={query} placeholder="Search settings..." aria-label="Search settings"
-          onChange={(e) => setQuery(e.target.value)} />
-        <div className="cx-tabs">
+        <input className="cxs-search" type="search" value={query} placeholder="Search settings..."
+          aria-label="Search settings" onChange={(e) => setQuery(e.target.value)} />
+        <div className="cxs-tabs">
           {SECTIONS.map((s) => (
-            <button key={s.id} aria-current={!q && active === s.id ? "page" : undefined}
-              onClick={() => { setActive(s.id); setQuery(""); }}>{s.title}</button>
+            <button key={s.id} type="button" aria-current={!q && active === s.id ? "page" : undefined}
+              onClick={() => { setActive(s.id); setQuery(""); }}>
+              <span className="cxs-icon" aria-hidden="true">{icon(s.id)}</span>{s.title}
+            </button>
           ))}
         </div>
       </nav>
 
-      <main className="cx-main">
-        <p className="cx-status" role="status">{status}</p>
-        {!shown.length && <p>No settings match your search.</p>}
+      <main className="cxs-main">
+        <p className="cxs-status" role="status">{status}</p>
+        {!shown.length && <p className="cxs-empty">No settings match your search.</p>}
         {shown.map((section) => (
           <section key={section.id}>
             <h2>{section.title}</h2>
-            
-            <div className="cx-card">
-              {section.items.map((item) => (
-                <div className="cx-row" key={item.key}>
-                  <span>{item.label}</span>
-                  <Control item={item} value={values[item.key] ?? DEFAULTS[item.key]}
-                    onChange={(v) => change(item.key, v)} onOpen={setDialog} />
-                </div>
-              ))}
-            </div>
+            <div className="cxs-card">{section.items.map(row)}</div>
             {section.id === "account" && !q && (
-              <div className="cx-card">
+              <div className="cxs-card">
                 <h3>Linked accounts</h3>
                 {accounts.map((acc) => (
-                  <div className="cx-row" key={acc._id}>
-                    <span>{acc.name} ({acc.provider})</span>
-                    <button className="cx-btn" onClick={() => unlink(acc._id)}>Remove</button>
+                  <div className="cxs-row" key={acc._id}>
+                    <span className="cxs-grow">{acc.name} ({acc.provider})</span>
+                    <button type="button" className="cxs-btn" onClick={() => unlink(acc._id)}>Remove</button>
                   </div>
                 ))}
-                <form className="cx-form" onSubmit={linkAccount}>
+                <form className="cxs-form" onSubmit={linkAccount}>
                   <select aria-label="Platform" value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })}>
                     <option value="instagram">Instagram</option><option value="facebook">Facebook</option>
                     <option value="whatsapp">WhatsApp</option><option value="meta">Meta Account Centre</option>
                   </select>
                   <input required placeholder="Display name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                   <input placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
-                  <button className="cx-btn" type="submit">Add account</button>
+                  <button className="cxs-btn cxs-primary" type="submit">Add account</button>
                 </form>
               </div>
             )}
           </section>
         ))}
       </main>
-      {dialog && <ActionDialog item={dialog} api={api} onClose={() => setDialog(null)} />}
+      {dialog && <ActionPanel key={dialog.key} item={dialog} api={api} onClose={() => setDialog(null)} />}
     </div>
   );
 }
