@@ -263,6 +263,12 @@ app.use("/api/account", require("./routes/accountRoutes"));
 //=============================================================
 app.use("/api/extra", require("./routes/extraRoutes"));
 
+//=============================================================
+//Workspace
+//=============================================================
+app.use("/api/workspace", require("./routes/workspaceRoutes"));
+app.use("/api/teams", require("./routes/teamRoutes"));
+
 // ============================================================
 // HTTP SERVER
 // ============================================================

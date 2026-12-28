@@ -1,0 +1,59 @@
+/* uses your theme variables; all classes start with wsp */
+.wsp { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100vh; background: var(--cx-bg, #0a0e14); color: var(--cx-ink, #eef1f7); font-family: system-ui, sans-serif; text-align: left; }
+.wsp *, .wsp *::before { box-sizing: border-box; }
+.wsp input, .wsp select, .wsp textarea { font: inherit; color: inherit; background: var(--cx-bg, #0a0e14); border: 1px solid var(--cx-line, #263040); border-radius: 8px; padding: 8px 10px; }
+:root.dark .wsp { color-scheme: dark; }
+.wsp-side { display: flex; flex-direction: column; gap: 12px; padding: 14px; min-height: 0; background: var(--cx-card, #121820); border-right: 1px solid var(--cx-line, #263040); }
+.wsp-side h1 { margin: 0; font-size: 22px; }
+.wsp-new { display: grid; gap: 6px; }
+.wsp-side nav { flex: 1; overflow: auto; min-height: 0; }
+.wsp-side nav button { display: flex; gap: 8px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wsp-side nav button[aria-current] { background: var(--cx-accent, #6366f1); color: #fff; }
+.wsp-grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wsp-grow small { display: block; opacity: .7; }
+.wsp-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px; }
+.wsp-editor { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.wsp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wsp-bar input:not(.wsp-title) { flex: 1; min-width: 140px; }
+.wsp-title { font-size: 20px !important; font-weight: 600; min-width: 180px; }
+.wsp-btn { font: inherit; color: inherit; background: none; border: 1px solid var(--cx-line, #263040); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+.wsp-primary { background: var(--cx-accent, #6366f1); border-color: transparent; color: #fff; }
+.wsp-text { flex: 1; min-height: 240px; width: 100%; resize: none; line-height: 1.6; }
+.wsp-code { font-family: ui-monospace, Consolas, monospace !important; tab-size: 2; }
+.wsp-count, .wsp-empty { opacity: .65; }
+.wsp-empty { text-align: center; padding: 24px 8px; }
+.wsp-error { margin: 0 0 8px; padding: 10px; border-radius: 8px; background: #d9302533; }
+.wsp-share { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--cx-line, #263040); border-radius: 10px; background: var(--cx-card, #121820); }
+.wsp-board-wrap { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.wsp-board { display: grid; grid-template-columns: repeat(3, minmax(180px, 1fr)); gap: 10px; flex: 1; overflow: auto; }
+.wsp-column { padding: 10px; border-radius: 10px; background: var(--cx-card, #121820); }
+.wsp-column h3 { margin: 0 0 8px; font-size: 15px; }
+.wsp-task { margin-bottom: 8px; padding: 10px; border: 1px solid var(--cx-line, #263040); border-radius: 8px; background: var(--cx-bg, #0a0e14); overflow-wrap: anywhere; }
+.wsp-task p { margin: 0 0 6px; }
+.wsp-task button { border: 0; background: none; color: inherit; cursor: pointer; padding: 2px 8px; }
+@media (max-width: 700px) {
+  .wsp { display: block; height: auto; min-height: 100vh; }
+  .wsp-side nav { max-height: 200px; }
+  .wsp-text { min-height: 60vh; }
+}
+
+/* teams */
+.wsp-side { overflow-y: auto; }
+.wsp-side nav { min-height: 120px; flex-shrink: 0; }
+.wsp-teams { display: flex; flex-direction: column; gap: 8px; }
+.wsp-teams select.wsp-grow { width: 0; }
+.wsp-teams summary { cursor: pointer; }
+.wsp-member { margin: 6px 0; }
+.wsp-invite { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px solid var(--cx-accent, #6366f1); border-radius: 8px; }
+.wsp-invite span { width: 100%; }
+
+/* rich documents, history and comments */
+.wsp-rich { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.wsp-page { flex: 1; min-height: 240px; overflow: auto; padding: 20px; border: 1px solid var(--cx-line, #263040); border-radius: 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.wsp-page blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--cx-accent, #6366f1); }
+.wsp-page a { color: var(--cx-accent, #6366f1); }
+.wsp-extras { max-height: 45vh; overflow: auto; }
+.wsp-extras p { margin: 0; }
+.wsp-comment { display: block; white-space: pre-wrap; }
+.wsp-preview { flex: none; min-height: 0; max-height: 200px; overflow: auto; margin: 0; white-space: pre-wrap; }
+.wsp-preview:is(div) { white-space: normal; }

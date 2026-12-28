@@ -1,364 +1,348 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, X, Users, CheckSquare, Search, Bell, Sparkles, FolderKanban, ArrowLeft, Send, MessageSquare, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import TeamPanel from "./TeamPanel";
+import RichText, { cleanHtml } from "./RichText";
+import DocExtras from "./DocExtras";
+import "./workspace.css";
 
-const initialWorkspaces = [
-  { id: 1, name: 'Conexa Development', description: 'Product development workspace', members: 12, tasks: 18 },
-  { id: 2, name: 'CodeWing Solution', description: 'Client and project workspace', members: 8, tasks: 11 },
-  { id: 3, name: 'Personal', description: 'Personal projects and notes', members: 1, tasks: 5 }
-];
+const API = "http://localhost:5000/api";
+const TYPES = {
+  doc: { icon: "📄", label: "Document", ext: "doc" },
+  note: { icon: "📝", label: "Note", ext: "txt" },
+  code: { icon: "💻", label: "Code", ext: "txt" },
+  board: { icon: "📋", label: "Task board", ext: "json" },
+};
+const COLUMNS = [["todo", "To do"], ["doing", "In progress"], ["done", "Done"]];
 
-export default function Workspace() {
-  const [workspaces, setWorkspaces] = useState(() => {
-    const saved = localStorage.getItem('conexa_workstations');
-    return saved ? JSON.parse(saved) : initialWorkspaces;
+async function request(path, method = "GET", body) {
+  const token = localStorage.getItem("token") || localStorage.getItem("conexa_token");
+  const res = await fetch(API + path, {
+    method,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: body && JSON.stringify(body),
   });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.message || `Request failed: ${res.status}`), { status: res.status });
+  return data;
+}
 
-  const [activeWorkspace, setActiveWorkspace] = useState(null);
-  const [activeTab, setActiveTab] = useState('chat');
-  
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [workspaceName, setWorkspaceName] = useState('');
-  const [description, setDescription] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+const api = (path = "", method, body) => request(`/workspace${path}`, method, body);
 
-  const [messages, setMessages] = useState([
-    { sender: 'System', text: 'Welcome to the workspace station! Start collaborating below.', time: '12:00 PM' }
-  ]);
-  const [inputMessage, setInputMessage] = useState('');
-  const [tasks, setTasks] = useState([
-    { id: 1, title: 'Setup database schema', completed: false },
-    { id: 2, title: 'Design user authentication', completed: true }
-  ]);
-  const [newTaskTitle, setNewTaskTitle] = useState('');
+function Board({ value, onChange, readOnly }) {
+  const [text, setText] = useState("");
+  let cards = [];
+  try { cards = JSON.parse(value || "[]"); } catch {}
+  const save = (next) => onChange(JSON.stringify(next));
+  const move = (id, column) => save(cards.map((c) => (c.id === id ? { ...c, column } : c)));
 
-  useEffect(() => {
-    localStorage.setItem('conexa_workstations', JSON.stringify(workspaces));
-  }, [workspaces]);
-
-  const handleCreateWorkspace = (e) => {
+  const add = (e) => {
     e.preventDefault();
-    if (!workspaceName.trim()) return;
-
-    const newWs = {
-      id: Date.now(),
-      name: workspaceName,
-      description: description || 'New collaborative workspace',
-      members: 1,
-      tasks: 0
-    };
-
-    setWorkspaces([newWs, ...workspaces]);
-    setWorkspaceName('');
-    setDescription('');
-    setIsModalOpen(false);
+    if (!text.trim()) return;
+    save([...cards, { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, text: text.trim(), column: "todo" }]);
+    setText("");
   };
-
-  const handleDeleteWorkspace = (id, e) => {
-    e.stopPropagation();
-    setWorkspaces(workspaces.filter(ws => ws.id !== id));
-  };
-
-  const handleSendMessage = (e) => {
-    e.preventDefault();
-    if (!inputMessage.trim()) return;
-    setMessages([...messages, { sender: 'You', text: inputMessage, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
-    setInputMessage('');
-  };
-
-  const handleAddTask = (e) => {
-    e.preventDefault();
-    if (!newTaskTitle.trim()) return;
-    setTasks([...tasks, { id: Date.now(), title: newTaskTitle, completed: false }]);
-    setNewTaskTitle('');
-  };
-
-  const filteredWorkspaces = workspaces.filter(ws => 
-    ws.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    ws.description.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  if (activeWorkspace) {
-    return (
-      <div className="h-screen bg-slate-50 flex flex-col w-full overflow-hidden">
-        <header className="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shrink-0">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setActiveWorkspace(null)}
-              className="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition flex items-center gap-2 text-sm font-medium"
-            >
-              <ArrowLeft size={18} /> Back to Workspaces
-            </button>
-            <div className="h-6 w-px bg-slate-200" />
-            <h1 className="font-bold text-lg text-slate-900">{activeWorkspace.name}</h1>
-          </div>
-
-          <div className="flex bg-slate-100 p-1 rounded-xl">
-            <button
-              onClick={() => setActiveTab('chat')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 ${activeTab === 'chat' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-            >
-              <MessageSquare size={16} /> Chat
-            </button>
-            <button
-              onClick={() => setActiveTab('tasks')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 ${activeTab === 'tasks' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-            >
-              <CheckSquare size={16} /> Tasks
-            </button>
-            <button
-              onClick={() => setActiveTab('members')}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 ${activeTab === 'members' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-            >
-              <Users size={16} /> Members
-            </button>
-          </div>
-        </header>
-
-        <main className="flex-1 max-w-5xl w-full mx-auto p-6 flex flex-col overflow-hidden">
-          {activeTab === 'chat' && (
-            <div className="bg-white border border-slate-200 rounded-2xl flex-1 flex flex-col shadow-sm overflow-hidden h-full">
-              <div className="p-4 border-b border-slate-100 bg-slate-50/50 shrink-0">
-                <h3 className="font-bold text-slate-800 text-sm">Workspace Live Chat</h3>
-                <p className="text-xs text-slate-500">Communicate with your team instantly.</p>
-              </div>
-              <div className="flex-1 p-6 overflow-y-auto space-y-4">
-                {messages.map((msg, index) => (
-                  <div key={index} className={`flex flex-col ${msg.sender === 'You' ? 'items-end' : 'items-start'}`}>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-semibold text-slate-600">{msg.sender}</span>
-                      <span className="text-[10px] text-slate-400">{msg.time}</span>
-                    </div>
-                    <div className={`px-4 py-2.5 rounded-2xl max-w-md text-sm ${msg.sender === 'You' ? 'bg-indigo-600 text-white rounded-br-none shadow-sm' : 'bg-slate-100 text-slate-800 rounded-bl-none'}`}>
-                      {msg.text}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <form onSubmit={handleSendMessage} className="p-4 border-t border-slate-100 bg-slate-50/50 flex gap-3 shrink-0">
-                <input
-                  type="text"
-                  value={inputMessage}
-                  onChange={(e) => setInputMessage(e.target.value)}
-                  placeholder="Type your message..."
-                  className="flex-1 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 bg-white"
-                />
-                <button
-                  type="submit"
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 rounded-xl transition flex items-center justify-center shadow-lg shadow-indigo-600/20"
-                >
-                  <Send size={18} />
-                </button>
-              </form>
-            </div>
-          )}
-
-          {activeTab === 'tasks' && (
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm overflow-y-auto">
-              <h3 className="font-bold text-slate-800 mb-1">Workspace Tasks</h3>
-              <p className="text-xs text-slate-500 mb-6">Track and complete project goals.</p>
-              
-              <form onSubmit={handleAddTask} className="flex gap-3 mb-6">
-                <input
-                  type="text"
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder="Add a new task..."
-                  className="flex-1 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500"
-                />
-                <button
-                  type="submit"
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-medium transition flex items-center gap-1 shadow-md shadow-indigo-600/20"
-                >
-                  <Plus size={16} /> Add Task
-                </button>
-              </form>
-
-              <div className="space-y-3">
-                {tasks.map((task) => (
-                  <div key={task.id} className="flex items-center justify-between p-4 rounded-xl border border-slate-100 bg-slate-50/50">
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={task.completed}
-                        onChange={() => setTasks(tasks.map(t => t.id === task.id ? { ...t, completed: !t.completed } : t))}
-                        className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
-                      />
-                      <span className={`text-sm ${task.completed ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}`}>{task.title}</span>
-                    </div>
-                    <span className={`text-xs px-2.5 py-1 rounded-full ${task.completed ? 'bg-emerald-50 text-emerald-600 font-medium' : 'bg-amber-50 text-amber-600 font-medium'}`}>
-                      {task.completed ? 'Completed' : 'In Progress'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'members' && (
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm overflow-y-auto">
-              <h3 className="font-bold text-slate-800 mb-1">Workspace Members</h3>
-              <p className="text-xs text-slate-500 mb-6">People collaborating in this station.</p>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between p-4 rounded-xl border border-slate-100 bg-slate-50/50">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-sm">DO</div>
-                    <div>
-                      <h4 className="font-bold text-sm text-slate-800">Ranjan (You)</h4>
-                      <p className="text-xs text-slate-400">Admin / Creator</p>
-                    </div>
-                  </div>
-                  <span className="text-xs bg-emerald-50 text-emerald-600 px-3 py-1 rounded-full font-medium">Online</span>
-                </div>
-              </div>
-            </div>
-          )}
-        </main>
-      </div>
-    );
-  }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex w-full">
-      <main className="flex-1 flex flex-col">
-        <header className="h-16 bg-white border-b border-slate-200 px-8 flex justify-between items-center">
-          <div className="flex items-center gap-3 w-96">
-            <Search size={18} className="text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search workspaces..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full text-sm bg-transparent border-none focus:outline-none text-slate-700 placeholder-slate-400"
-            />
-          </div>
-          <div className="flex items-center gap-4">
-            <button className="flex items-center gap-2 text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100">
-              <Sparkles size={14} /> Conexa AI
-            </button>
-            <Bell size={18} className="text-slate-500 cursor-pointer" />
-            <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">
-              DO
-            </div>
-          </div>
-        </header>
+    <div className="wsp-board-wrap">
+      {!readOnly &&
+        <form className="wsp-bar" onSubmit={add}>
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="New task" maxLength={200} />
+          <button className="wsp-btn wsp-primary">Add task</button>
+        </form>}
+      <div className="wsp-board">
+        {COLUMNS.map(([key, label], i) => (
+          <section key={key} className="wsp-column"
+            onDragOver={(e) => !readOnly && e.preventDefault()}
+            onDrop={(e) => !readOnly && move(e.dataTransfer.getData("text"), key)}>
+            <h3>{label}</h3>
+            {cards.filter((c) => c.column === key).map((c) => (
+              <article key={c.id} className="wsp-task" draggable={!readOnly}
+                onDragStart={(e) => e.dataTransfer.setData("text", c.id)}>
+                <p>{c.text}</p>
+                {!readOnly && <div>
+                  {i > 0 && <button type="button" aria-label="Move left" onClick={() => move(c.id, COLUMNS[i - 1][0])}>←</button>}
+                  {i < 2 && <button type="button" aria-label="Move right" onClick={() => move(c.id, COLUMNS[i + 1][0])}>→</button>}
+                  <button type="button" aria-label="Delete task" onClick={() => save(cards.filter((x) => x.id !== c.id))}>✕</button>
+                </div>}
+              </article>
+            ))}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-        <div className="p-8 max-w-7xl w-full mx-auto">
-          <div className="flex justify-between items-center mb-8">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Workspace</h1>
-              <p className="text-sm text-slate-500">Organize teams, projects, files and tasks.</p>
-            </div>
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-5 py-2.5 rounded-xl transition flex items-center gap-2 shadow-lg shadow-indigo-600/20 text-sm"
-            >
-              <Plus size={18} /> + New Workspace
-            </button>
-          </div>
+function Share({ doc, onShared }) {
+  const [username, setUsername] = useState("");
+  const [canEdit, setCanEdit] = useState(true);
+  const [error, setError] = useState("");
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {filteredWorkspaces.length === 0 ? (
-              <div className="col-span-full bg-white border border-slate-200 rounded-2xl p-12 text-center text-slate-400 text-sm">
-                No workspaces found. Create one to get started!
-              </div>
-            ) : (
-              filteredWorkspaces.map((ws) => (
-                <div key={ws.id} className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col justify-between relative group">
-                  <button
-                    onClick={(e) => handleDeleteWorkspace(ws.id, e)}
-                    className="absolute top-4 right-4 p-2 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-xl transition opacity-0 group-hover:opacity-100"
-                    title="Delete Workspace"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+  const run = async (request) => {
+    setError("");
+    try { onShared((await request()).doc); setUsername(""); }
+    catch (err) { setError(err.message); }
+  };
 
-                  <div>
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
-                      <FolderKanban size={20} />
-                    </div>
-                    <h3 className="font-bold text-lg text-slate-800 mb-1">{ws.name}</h3>
-                    <p className="text-sm text-slate-500 mb-6">{ws.description}</p>
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between text-sm text-slate-600 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                      <div>
-                        <span className="block text-[11px] font-medium text-slate-400 uppercase tracking-wider">Members</span>
-                        <span className="font-bold text-slate-800 text-base">{ws.members}</span>
-                      </div>
-                      <div>
-                        <span className="block text-[11px] font-medium text-slate-400 uppercase tracking-wider">Tasks</span>
-                        <span className="font-bold text-slate-800 text-base">{ws.tasks}</span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => setActiveWorkspace(ws)}
-                      className="w-full bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 font-medium py-2.5 rounded-xl transition text-center text-sm block"
-                    >
-                      Open Workspace &gt;
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+  return (
+    <div className="wsp-share">
+      <form className="wsp-bar" onSubmit={(e) => { e.preventDefault(); run(() => api(`/${doc.id}/share`, "POST", { username, canEdit })); }}>
+        <input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" />
+        <select aria-label="Permission" value={canEdit ? "edit" : "view"} onChange={(e) => setCanEdit(e.target.value === "edit")}>
+          <option value="edit">Can edit</option>
+          <option value="view">Can view</option>
+        </select>
+        <button className="wsp-btn wsp-primary">Share</button>
+      </form>
+      {error && <p className="wsp-error" role="alert">{error}</p>}
+      {doc.shares.map((s) => (
+        <div className="wsp-bar" key={s.user}>
+          <span className="wsp-grow">@{s.username} ({s.canEdit ? "can edit" : "can view"})</span>
+          <button type="button" className="wsp-btn" onClick={() => run(() => api(`/${doc.id}/share/${s.user}`, "DELETE"))}>Remove</button>
         </div>
+      ))}
+    </div>
+  );
+}
+
+function Editor({ initial, folders, onChanged, onDeleted, onReload }) {
+  const [doc, setDoc] = useState(initial);
+  const [status, setStatus] = useState("Saved");
+  const [sharing, setSharing] = useState(false);
+  const [panel, setPanel] = useState(""); // "versions" or "comments"
+  const [revision, setRevision] = useState(0);
+  const forceSnapshot = useRef(false);
+  const latest = useRef(initial);
+  const dirty = useRef(false);
+  const timer = useRef(null);
+  const queue = useRef(Promise.resolve());
+
+  // one save at a time, so an older save never overwrites a newer one
+  const save = () => {
+    clearTimeout(timer.current);
+    queue.current = queue.current.then(async () => {
+      if (!dirty.current) return;
+      dirty.current = false;
+      const { id, title, content, version } = latest.current;
+      setStatus("Saving...");
+      try {
+        const snapshot = forceSnapshot.current;
+        const data = await api(`/${id}`, "PATCH", { title, content, version, snapshot });
+        forceSnapshot.current = false;
+        latest.current = { ...latest.current, version: data.doc.version };
+        setStatus(dirty.current ? "Unsaved changes" : "Saved");
+        onChanged();
+      } catch (err) {
+        dirty.current = true;
+        setStatus(err.status === 409 ? "conflict" : `Not saved: ${err.message}`);
+      }
+    });
+  };
+
+  const edit = (changes) => {
+    latest.current = { ...latest.current, ...changes };
+    setDoc(latest.current);
+    dirty.current = true;
+    setStatus("Unsaved changes");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(save, 800);
+  };
+
+  useEffect(() => {
+    const warn = (e) => { if (dirty.current) { e.preventDefault(); e.returnValue = ""; } };
+    window.addEventListener("beforeunload", warn);
+    return () => { window.removeEventListener("beforeunload", warn); save(); };
+  }, []);
+
+  // restoring keeps the current text as a version first
+  const restore = (old) => {
+    if (!window.confirm("Replace the current content with this version?")) return;
+    forceSnapshot.current = true;
+    edit({ content: old.content });
+    setRevision((n) => n + 1);
+    setPanel("");
+    save();
+  };
+
+  const asPage = () => {
+    const title = doc.title.replace(/[&<>]/g, "");
+    return `<!DOCTYPE html><meta charset="utf-8"><title>${title}</title><body style="font-family:sans-serif">${cleanHtml(doc.content)}</body>`;
+  };
+
+  // the browser's print window has "Save as PDF"
+  const print = () => {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;width:0;height:0;border:0";
+    frame.onload = () => { frame.contentWindow.focus(); frame.contentWindow.print(); setTimeout(() => frame.remove(), 60000); };
+    frame.srcdoc = asPage();
+    document.body.appendChild(frame);
+  };
+
+  const download = () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(doc.type === "doc"
+      ? new Blob([asPage()], { type: "application/msword" })
+      : new Blob([doc.content], { type: "text/plain" }));
+    link.download = `${doc.title || "document"}.${TYPES[doc.type].ext}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+
+  const remove = async () => {
+    if (!window.confirm(`Delete "${doc.title}"? This cannot be undone.`)) return;
+    try {
+      clearTimeout(timer.current);
+      dirty.current = false;
+      await api(`/${doc.id}`, "DELETE");
+      onDeleted();
+    } catch (err) { setStatus(`Not deleted: ${err.message}`); }
+  };
+
+  const move = async (folder) => {
+    try {
+      await api(`/${doc.id}/folder`, "PUT", { folder });
+      latest.current = { ...latest.current, folder: folder || null };
+      setDoc(latest.current);
+      onChanged();
+    } catch (err) { setStatus(`Not moved: ${err.message}`); }
+  };
+
+  // Tab inserts spaces in the code editor
+  const onKeyDown = (e) => {
+    if (doc.type !== "code" || e.key !== "Tab" || e.shiftKey || !doc.canEdit) return;
+    e.preventDefault();
+    const { selectionStart: a, selectionEnd: b, value } = e.target;
+    const el = e.target;
+    edit({ content: value.slice(0, a) + "  " + value.slice(b) });
+    requestAnimationFrame(() => el.setSelectionRange(a + 2, a + 2));
+  };
+
+  const words = doc.content.trim() ? doc.content.trim().split(/\s+/).length : 0;
+
+  return (
+    <div className="wsp-editor">
+      <header className="wsp-bar">
+        <input className="wsp-title wsp-grow" aria-label="Title" value={doc.title} maxLength={120}
+          readOnly={!doc.canEdit} onChange={(e) => edit({ title: e.target.value })} />
+        <small role="status">{!doc.canEdit ? "View only" : status === "conflict" ? "" : status}</small>
+        <button type="button" className="wsp-btn" onClick={onReload} title="Load the latest version"
+          disabled={status === "Saving..." || status === "Unsaved changes"}>⟳</button>
+        <button type="button" className="wsp-btn" onClick={download}>{doc.type === "doc" ? "Word" : "Download"}</button>
+        {doc.type === "doc" && <button type="button" className="wsp-btn" onClick={print}>PDF</button>}
+        {["versions", "comments"].map((name) =>
+          <button key={name} type="button" className="wsp-btn" aria-expanded={panel === name}
+            onClick={() => setPanel(panel === name ? "" : name)}>{name === "versions" ? "History" : "Comments"}</button>)}
+        {doc.owner && <button type="button" className="wsp-btn" aria-expanded={sharing} onClick={() => setSharing(!sharing)}>Share</button>}
+        {doc.team && doc.canEdit &&
+          <select aria-label="Move to folder" value={doc.folder || ""} onChange={(e) => move(e.target.value)}>
+            <option value="">No folder</option>
+            {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>}
+        {doc.canDelete && <button type="button" className="wsp-btn" onClick={remove}>Delete</button>}
+      </header>
+
+      {status === "conflict" &&
+        <p className="wsp-error" role="alert">
+          Someone else saved this document, so your latest change is not saved.
+          Copy or download your text, then press ⟳ to load their version.
+        </p>}
+      {sharing && <Share doc={doc} onShared={(d) => { latest.current = { ...latest.current, shares: d.shares }; setDoc(latest.current); }} />}
+
+      {panel && <DocExtras mode={panel} doc={doc} api={api} onRestore={restore} />}
+
+      {doc.type === "doc"
+        ? <RichText key={revision} value={doc.content} readOnly={!doc.canEdit} onChange={(content) => edit({ content })} />
+        : doc.type === "board"
+        ? <Board value={doc.content} readOnly={!doc.canEdit} onChange={(content) => edit({ content })} />
+        : <>
+            <textarea className={`wsp-text${doc.type === "code" ? " wsp-code" : ""}`} aria-label="Content"
+              value={doc.content} readOnly={!doc.canEdit} maxLength={60000} spellCheck={doc.type === "note"}
+              wrap={doc.type === "code" ? "off" : "soft"} placeholder="Start typing..."
+              onKeyDown={onKeyDown} onChange={(e) => edit({ content: e.target.value })} />
+            <small className="wsp-count">{words} words, {doc.content.length} characters</small>
+          </>}
+    </div>
+  );
+}
+
+export default function Workspace() {
+  const [docs, setDocs] = useState([]);
+  const [open, setOpen] = useState(null);
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
+  const [round, setRound] = useState(0);
+  const wanted = useRef(null);
+  const [teams, setTeams] = useState([]);
+  const [space, setSpace] = useState(""); // "" = my documents, otherwise a team id
+  const [folder, setFolder] = useState("");
+
+  const list = useCallback(async () => {
+    try { setDocs((await api()).docs); setError(""); }
+    catch (err) { setError(err.message); }
+  }, []);
+
+  const loadTeams = useCallback(async () => {
+    try { setTeams((await request("/teams")).teams); }
+    catch (err) { setError(err.message); }
+  }, []);
+
+  useEffect(() => { list(); loadTeams(); }, [list, loadTeams]);
+
+  const team = teams.find((t) => t.id === space && t.status === "active");
+  const canCreate = !space || (team && team.role !== "viewer");
+
+  const switchSpace = (id) => { wanted.current = null; setSpace(id); setFolder(""); setOpen(null); };
+  const teamsChanged = async () => { await loadTeams(); await list(); };
+
+  const show = async (id) => {
+    wanted.current = id;
+    try {
+      const { doc } = await api(`/${id}`);
+      if (wanted.current !== id) return; // another document was clicked meanwhile
+      setOpen(doc);
+      setRound((n) => n + 1);
+      setError("");
+    } catch (err) { setError(err.message); }
+  };
+
+  const create = async (type) => {
+    try {
+      const { doc } = await api("", "POST", { type, team: space || null, folder: folder || null });
+      await list();
+      await show(doc.id);
+    } catch (err) { setError(err.message); }
+  };
+
+  const shown = docs.filter((d) => (d.team || "") === space && (!folder || d.folder === folder) &&
+    d.title.toLowerCase().includes(query.trim().toLowerCase()));
+
+  return (
+    <div className="wsp">
+      <aside className="wsp-side">
+        <h1>Workspace</h1>
+        <TeamPanel request={request} teams={teams} space={space} folder={folder}
+          onSpace={switchSpace} onFolder={setFolder} onChanged={teamsChanged} />
+        {canCreate && <div className="wsp-new">
+          {Object.entries(TYPES).map(([type, t]) =>
+            <button key={type} type="button" className="wsp-btn" onClick={() => create(type)}>{t.icon} New {t.label.toLowerCase()}</button>)}
+        </div>}
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by title" aria-label="Search by title" />
+        <nav>
+          {shown.map((d) => (
+            <button key={d.id} type="button" aria-current={open?.id === d.id ? "page" : undefined} onClick={() => open?.id !== d.id && show(d.id)}>
+              <span>{TYPES[d.type].icon}</span>
+              <span className="wsp-grow">{d.title || "Untitled"}{!d.team && !d.owner && <small>Shared with you</small>}</span>
+            </button>
+          ))}
+          {!shown.length && <p className="wsp-empty">No documents</p>}
+        </nav>
+      </aside>
+      <main className="wsp-main">
+        {error && <p className="wsp-error" role="alert">{error}</p>}
+        {open
+          ? <Editor key={`${open.id}-${round}`} initial={open} folders={team?.folders || []} onChanged={list}
+              onReload={() => show(open.id)} onDeleted={() => { setOpen(null); list(); }} />
+          : <p className="wsp-empty">Create a document or choose one from the list.</p>}
       </main>
-
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative border border-slate-100">
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute right-4 top-4 text-slate-400 hover:text-slate-600 p-1"
-            >
-              <X size={20} />
-            </button>
-            <h2 className="text-xl font-bold text-slate-900 mb-1">Create New Workspace</h2>
-            <p className="text-sm text-slate-500 mb-4">Set up a dedicated station for your team or tasks.</p>
-            
-            <form onSubmit={handleCreateWorkspace} className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Workspace Name</label>
-                <input
-                  type="text"
-                  value={workspaceName}
-                  onChange={(e) => setWorkspaceName(e.target.value)}
-                  placeholder="e.g. Marketing Team"
-                  required
-                  className="w-full border border-slate-200 rounded-xl px-4 py-2 text-slate-800 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Description</label>
-                <input
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Brief description of the workspace"
-                  className="w-full border border-slate-200 rounded-xl px-4 py-2 text-slate-800 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                />
-              </div>
-              <div className="flex gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 rounded-xl transition text-sm"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2 rounded-xl transition shadow-lg shadow-indigo-600/20 text-sm"
-                >
-                  Create Station
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
