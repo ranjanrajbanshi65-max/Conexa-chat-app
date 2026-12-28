@@ -89,7 +89,7 @@ export default function Settings() {
 
   useEffect(() => {
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(values)); } catch {}
-    if (values.appearance_instant_theme_switching) applyAppearance(values);
+    applyAppearance(values);
   }, [values]);
 
   const change = (key, value) => {

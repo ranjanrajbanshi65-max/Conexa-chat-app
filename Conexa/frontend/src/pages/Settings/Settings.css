@@ -127,3 +127,12 @@ button.cxs-row:disabled { opacity: .5; cursor: default; }
   .cxs-tabs { flex-direction: row; overflow-x: auto; }
   .cxs-tabs button { flex: none; }
 }
+
+/* make the new design use your theme colors */
+.cxs-settings, .cxs-panel { --accent: var(--cx-accent); --line: var(--cx-line); --soft: color-mix(in srgb, var(--cx-ink) 7%, transparent); color: var(--cx-ink); font-family: system-ui, sans-serif; }
+.cxs-settings { width: 100%; max-width: none; height: 100vh; overflow: auto; background: var(--cx-bg); }
+.cxs-main section { max-width: 46rem; }
+.cxs-card { background: var(--cx-card); }
+.cxs-panel { background: var(--cx-card); }
+:root.dark .cxs-settings, :root.dark .cxs-panel { color-scheme: dark; }
+@media (max-width: 720px) { .cxs-settings { height: auto; min-height: 100vh; overflow: visible; } }
