@@ -1,18 +1,30 @@
-const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
-).replace(/\/$/, "");
+const API_URL =
+  (import.meta.env.VITE_API_URL || "http://localhost:5000")
+    .replace(/\/+$/, "")
+    .replace(/\/api$/i, "") + "/api";
 
 const TOKEN_KEY = "conexa_token";
 const USER_KEY = "conexa_user";
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
+// The main app's login comes first, then the Groups login.
+const TOKEN_KEYS = ["token", "accessToken", "conexaToken", TOKEN_KEY];
+
+export const getToken = () => {
+  for (const key of TOKEN_KEYS) {
+    const value = localStorage.getItem(key);
+    if (value) return value.replace(/^"|"$/g, "");
+  }
+  return null;
+};
 
 export const getUser = () => {
   try {
-    const token = getToken();
     const storedUser = localStorage.getItem(USER_KEY);
 
-    return token && storedUser ? JSON.parse(storedUser) : null;
+    // Use the saved user only if it belongs to the current token.
+    const sameLogin = localStorage.getItem(TOKEN_KEY) === getToken();
+
+    return storedUser && sameLogin ? JSON.parse(storedUser) : null;
   } catch {
     return null;
   }
@@ -63,6 +75,14 @@ export async function api(
     );
   }
 
-   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || `Request failed: ${res.status}`);
-  return data;}
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw Object.assign(
+      new Error(data.message || `Request failed: ${response.status}`),
+      { status: response.status }
+    );
+  }
+
+  return data;
+}

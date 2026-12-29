@@ -13,8 +13,15 @@ const {
 
 const router = express.Router();
 
-const currentUserId = (req) =>
-  String(req.user?._id || req.user?.id || req.userId || "");
+// Same lookup order as groupController, so both files read the user ID the same way.
+const getUserId = (req) =>
+  String(
+    req.user?.userId ||
+      req.user?.id ||
+      req.user?._id ||
+      req.userId ||
+      ""
+  );
 
 // POST /api/group-feature/:groupId/members
 router.post(
@@ -23,7 +30,7 @@ router.post(
   async (req, res) => {
     try {
       const { groupId } = req.params;
-      const actorId = currentUserId(req);
+      const actorId = getUserId(req);
 
       if (!mongoose.Types.ObjectId.isValid(groupId)) {
         return res.status(400).json({
@@ -39,12 +46,10 @@ router.post(
         });
       }
 
-      const group = await findUserGroup(
-        groupId,
-        actorId
-      );
+      const group = await findUserGroup(groupId, actorId);
 
-      if (!group) {
+      // Soft-deleted group ko "not found" maano
+      if (!group || group.isActive === false) {
         return res.status(404).json({
           success: false,
           message: "Group not found or access denied.",
@@ -96,9 +101,7 @@ router.post(
       );
 
       const newIds = requestedIds.filter(
-        (id) =>
-          id !== actorId &&
-          !alreadyInGroup.has(id)
+        (id) => id !== actorId && !alreadyInGroup.has(id)
       );
 
       if (!newIds.length) {
@@ -111,16 +114,15 @@ router.post(
 
       const cap = MAX_MEMBERS;
 
-      if (
-        (group.members?.length || 0) + newIds.length >
-        cap
-      ) {
+      if ((group.members?.length || 0) + newIds.length > cap) {
         return res.status(400).json({
           success: false,
-          message:
-            `This group can contain only ${cap} members.`,
+          message: `This group can contain only ${cap} members.`,
         });
       }
+
+      // TODO: yahan accepted-friend check aayega (newIds ka actor ke friends mein hona).
+      // Iske liye contacts model chahiye.
 
       const users = await User.find({
         _id: { $in: newIds },
@@ -129,10 +131,7 @@ router.post(
       }).select("_id name username avatar email");
 
       const userMap = new Map(
-        users.map((user) => [
-          String(user._id),
-          user,
-        ])
+        users.map((user) => [String(user._id), user])
       );
 
       const missing = newIds.filter(
@@ -159,13 +158,8 @@ router.post(
 
       await group.save();
 
-      const updatedGroup = await Group.findById(
-        group._id
-      )
-        .populate(
-          "members.user",
-          "name username avatar email"
-        )
+      const updatedGroup = await Group.findById(group._id)
+        .populate("members.user", "name username avatar email")
         .lean();
 
       return res.status(200).json({
@@ -175,16 +169,11 @@ router.post(
         group: updatedGroup,
       });
     } catch (error) {
-      console.error(
-        "Add group members error:",
-        error
-      );
+      console.error("Add group members error:", error);
 
       return res.status(500).json({
         success: false,
-        message:
-          error.message ||
-          "Could not add group members.",
+        message: "Could not add group members.",
       });
     }
   }

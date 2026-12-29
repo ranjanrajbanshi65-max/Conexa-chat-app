@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 // ============================================================
@@ -256,7 +255,6 @@ app.use(
   require("./routes/settingsRoutes")
 );
 
-app.use("/api/account", require("./routes/accountRoutes"));   
 
 //=============================================================
 //Extra Features
@@ -419,6 +417,16 @@ const shutdown = async (signal) => {
   console.log("Stopping Conexa backend...");
 
   try {
+    // CLOSE SOCKET.IO
+    if (io) {
+      await new Promise((resolve) => {
+        io.close(() => {
+          console.log("Socket.IO closed.");
+          resolve();
+        });
+      });
+    }
+
     // CLOSE HTTP SERVER
     if (server.listening) {
       await new Promise((resolve, reject) => {
@@ -429,16 +437,6 @@ const shutdown = async (signal) => {
           }
 
           console.log("HTTP server closed.");
-          resolve();
-        });
-      });
-    }
-
-    // CLOSE SOCKET.IO
-    if (io) {
-      await new Promise((resolve) => {
-        io.close(() => {
-          console.log("Socket.IO closed.");
           resolve();
         });
       });

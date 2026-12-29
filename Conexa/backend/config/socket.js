@@ -9,6 +9,10 @@ const { Session, hashToken } = require("../utils/sessions");
 
 const connectedUsers = new Map();
 
+// callId -> { caller, callee, callerSocket, calleeSocket, accepted, timer }
+const calls = new Map();
+const RING_TIMEOUT_MS = 30000;
+
 const getUserId = (socket) => {
   return (
     socket.user?._id?.toString() ||
@@ -93,6 +97,24 @@ const initializeSocket = (server) => {
       next(new Error("Socket authentication failed"));
     }
   });
+
+  // Ends a call and tells both sides, except the socket that ended it.
+  const finishCall = (callId, reason, exceptSocketId) => {
+    const call = calls.get(callId);
+    if (!call) return;
+
+    clearTimeout(call.timer);
+    calls.delete(callId);
+
+    let target = io.to(userRoom(call.caller)).to(userRoom(call.callee));
+    if (exceptSocketId) target = target.except(exceptSocketId);
+    target.emit("call:ended", { callId, reason });
+  };
+
+  const isBusy = (id) =>
+    Array.from(calls.values()).some(
+      (c) => c.caller === id || c.callee === id
+    );
 
   // ============================================================
   // CONNECTION
@@ -721,6 +743,96 @@ const initializeSocket = (server) => {
     );
 
     // ==========================================================
+    // CALLS
+    // ==========================================================
+
+    socket.on("call:invite", async (data, callback) => {
+      const reply = (result) => {
+        if (typeof callback === "function") callback(result);
+      };
+      const callId = String(data?.callId || "");
+      const to = String(data?.to || "");
+      const mode = data?.mode === "video" ? "video" : "voice";
+
+      try {
+        if (!callId || !to || to === userId || calls.has(callId)) {
+          throw new Error("Invalid call request");
+        }
+        if (!connectedUsers.has(to)) throw new Error("User is offline");
+        if (isBusy(userId) || isBusy(to)) throw new Error("User is busy");
+
+        // Reserve the call before any await, so a quick cancel is not lost.
+        calls.set(callId, {
+          caller: userId,
+          callee: to,
+          callerSocket: socket.id,
+          calleeSocket: null,
+          accepted: false,
+          timer: setTimeout(
+            () => finishCall(callId, "No answer"),
+            RING_TIMEOUT_MS
+          ),
+        });
+
+        // Apply the same block rules as messages.
+        const conversation = await Conversation.findOne({
+          participants: { $all: [userId, to], $size: 2 },
+        });
+        const blocked =
+          conversation && (await rules.blockReason(userId, conversation));
+        if (blocked) throw new Error(blocked);
+
+        if (!calls.has(callId)) return reply({ success: false });
+
+        io.to(userRoom(to)).emit("call:incoming", {
+          callId,
+          from: userId,
+          name: socket.user.name || socket.user.username,
+          mode,
+        });
+        reply({ success: true });
+      } catch (error) {
+        const call = calls.get(callId);
+        if (call && call.callerSocket === socket.id) {
+          clearTimeout(call.timer);
+          calls.delete(callId);
+        }
+        reply({ success: false, message: error.message });
+      }
+    });
+
+    socket.on("call:accept", (data) => {
+      const call = calls.get(data?.callId);
+      if (!call || call.callee !== userId || call.accepted) return;
+
+      clearTimeout(call.timer);
+      call.accepted = true;
+      call.calleeSocket = socket.id;
+
+      io.to(call.callerSocket).emit("call:accepted", { callId: data.callId });
+      // Stop ringing in the callee's other tabs.
+      socket
+        .to(userRoom(userId))
+        .emit("call:ended", { callId: data.callId, reason: "Answered elsewhere" });
+    });
+
+    socket.on("call:reject", (data) => {
+      const call = calls.get(data?.callId);
+      if (!call || call.callee !== userId || call.accepted) return;
+
+      finishCall(data.callId, "Call declined", socket.id);
+    });
+
+    socket.on("call:end", (data) => {
+      const call = calls.get(data?.callId);
+      if (!call) return;
+
+      const allowed =
+        socket.id === call.callerSocket || socket.id === call.calleeSocket;
+      if (allowed) finishCall(data.callId, "Call ended", socket.id);
+    });
+
+    // ==========================================================
     // DISCONNECT
     // ==========================================================
 
@@ -734,6 +846,16 @@ const initializeSocket = (server) => {
 
       if (userSockets) {
         userSockets.delete(socket.id);
+
+        calls.forEach((call, callId) => {
+          if (
+            call.callerSocket === socket.id ||
+            call.calleeSocket === socket.id ||
+            (call.callee === userId && !call.accepted && userSockets.size === 0)
+          ) {
+            finishCall(callId, "Connection lost", socket.id);
+          }
+        });
 
         if (userSockets.size === 0) {
           connectedUsers.delete(userId);

@@ -13,7 +13,7 @@ const sections = [
     t("Save theme preference in database", true), t("Apply theme across the entire application", true),
     x("Custom accent color", "color", "#6366f1"), s("Font size selection", ",Small,Nedium,Large"),
     s("Compact and comfortable layout", "Comfortable,Compact"),
-    x("Customize chat background", "color", "#0f172a"), x("Customize message bubble colors", "color", "#6366f1"), x("Customize massage bubble color", "color", "#0977"), x("Customize massage bubble color", "color", "#8665"), x("Customize massage bubble color","color", "#0b0f19"), x("Customize massage bubble color", "color", "#7415")]],
+    x("Customize chat background", "color", "#0f172a"), x("Customize message bubble colors", "color", "#6366f1")]],
   ["privacy", "Privacy & Active Status", [
     t("Show online status", true), s("Last Seen visibility", who), t("Busy status"), t("Invisible mode"),
     t("Typing indicator", true), t("Read receipts", true), s("Profile visibility", who),

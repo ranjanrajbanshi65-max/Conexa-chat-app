@@ -352,7 +352,7 @@ const login = async (req, res, next) => {
       await User.findOne({
         email: normalizedEmail,
       }).select(
-        "+password +failedLoginAttempts +lockedUntil"
+        "+password"
       );
 
     // --------------------------------------------------------
@@ -402,21 +402,6 @@ const login = async (req, res, next) => {
     }
 
     // --------------------------------------------------------
-    // LOGIN LOCK
-    // --------------------------------------------------------
-
-    if (
-      typeof user.isLocked === "function" &&
-      user.isLocked()
-    ) {
-      return res.status(423).json({
-        success: false,
-        message:
-          "Too many failed login attempts. Please try again later.",
-      });
-    }
-
-    // --------------------------------------------------------
     // CHECK PASSWORD
     // --------------------------------------------------------
 
@@ -427,24 +412,6 @@ const login = async (req, res, next) => {
       );
 
     if (!passwordMatches) {
-      const attempts =
-        Number(
-          user.failedLoginAttempts || 0
-        ) + 1;
-
-      user.failedLoginAttempts =
-        attempts;
-
-      if (attempts >= 5) {
-        user.lockedUntil =
-          new Date(
-            Date.now() +
-              15 * 60 * 1000
-          );
-      }
-
-      await user.save();
-
       return res.status(401).json({
         success: false,
         message:
@@ -455,9 +422,6 @@ const login = async (req, res, next) => {
     // --------------------------------------------------------
     // RESET LOGIN STATE
     // --------------------------------------------------------
-
-    user.failedLoginAttempts = 0;
-    user.lockedUntil = null;
 
     user.lastLoginAt =
       new Date();

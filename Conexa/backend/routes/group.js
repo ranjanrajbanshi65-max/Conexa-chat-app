@@ -26,6 +26,17 @@ router.get('/', async (req, res) => {
         serializeGroup(g, invites.filter((i) => String(i.group) === String(g._id)), me)
       )
     );
+      // Pehle se login ho to server se apni detail le lo
+  useEffect(() => {
+    if (me || !getToken()) return;
+
+    api("/auth/me")
+      .then((response) => {
+        if (response?.user) setMe(response.user);
+      })
+      .catch((error) => console.error("Could not load user:", error));
+  }, [me]);
+  
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load groups.' });

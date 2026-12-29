@@ -25,6 +25,7 @@ import {
   Star,
   Sparkles,
 } from "lucide-react";
+import { useSocket } from "../../context/SocketContext";
 
 // Fixed: Clean base URL without duplicate /api
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -174,7 +175,7 @@ function IncomingCallModal({ call, onAccept, onReject, onBlock }) {
 }
 
 function CallScreen({ call, onEnd }) {
-  const [stage, setStage] = useState("calling");
+  const stage = call.status;
   const [seconds, setSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
   const [camOff, setCamOff] = useState(false);
@@ -183,35 +184,10 @@ function CallScreen({ call, onEnd }) {
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  const secondsRef = useRef(0);
-  const stageRef = useRef("calling");
-
-  useEffect(() => {
-    if (call?.isIncoming) {
-      setStage("connected");
-      stageRef.current = "connected";
-    } else {
-      const t1 = setTimeout(() => {
-        setStage("ringing");
-        stageRef.current = "ringing";
-      }, 1200);
-      const t2 = setTimeout(() => {
-        setStage("connected");
-        stageRef.current = "connected";
-      }, 3200);
-      return () => {
-        clearTimeout(t1);
-        clearTimeout(t2);
-      };
-    }
-  }, [call?.isIncoming]);
 
   useEffect(() => {
     if (stage !== "connected") return;
-    const t = setInterval(() => {
-      secondsRef.current += 1;
-      setSeconds(secondsRef.current);
-    }, 1000);
+    const t = setInterval(() => setSeconds((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [stage]);
 
@@ -249,20 +225,8 @@ function CallScreen({ call, onEnd }) {
     streamRef.current?.getAudioTracks().forEach((t) => (t.enabled = !next));
   };
 
-  const endCall = () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    onEnd({
-      connected: stageRef.current === "connected",
-      duration: secondsRef.current,
-    });
-  };
-
   const statusText =
-    stage === "calling"
-      ? "Calling..."
-      : stage === "ringing"
-      ? "Ringing..."
-      : formatDuration(seconds);
+    stage === "ringing" ? "Ringing..." : formatDuration(seconds);
 
   const btn = (active) =>
     `flex h-14 w-14 items-center justify-center rounded-full transition shadow-lg ${
@@ -334,7 +298,7 @@ function CallScreen({ call, onEnd }) {
 
         <button
           type="button"
-          onClick={endCall}
+          onClick={onEnd}
           aria-label="End call"
           className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-500 text-white transition hover:bg-rose-600 shadow-xl shadow-rose-500/40"
         >
@@ -408,7 +372,7 @@ function Picker({ onClose, onCall }) {
               </div>
               <button
                 type="button"
-                onClick={() => onCall(c.name, "voice")}
+                onClick={() => onCall(c.name, "voice", c.id)}
                 aria-label={`Voice call ${c.name}`}
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:text-indigo-500 hover:bg-indigo-50 dark:bg-white/[0.05] dark:text-slate-300 transition"
               >
@@ -416,7 +380,7 @@ function Picker({ onClose, onCall }) {
               </button>
               <button
                 type="button"
-                onClick={() => onCall(c.name, "video")}
+                onClick={() => onCall(c.name, "video", c.id)}
                 aria-label={`Video call ${c.name}`}
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500 text-white hover:bg-indigo-600 transition shadow-md shadow-indigo-500/20"
               >
@@ -506,41 +470,145 @@ export default function Calls() {
 
   const missedCount = history.filter((h) => h.missed && !blockedUsers.includes(h.name)).length;
 
-  const startCall = useCallback((name, mode) => {
-    setShowPicker(false);
-    setActiveCall({ name, mode, isIncoming: false });
+  const { socket } = useSocket();
+  const [notice, setNotice] = useState("");
+  // The current call, readable from socket listeners.
+  const callRef = useRef(null);
+  const blockedRef = useRef(blockedUsers);
+  blockedRef.current = blockedUsers;
+
+  // Closes the current call on this screen and saves it to history.
+  const closeCall = useCallback(() => {
+    const call = callRef.current;
+    if (!call) return;
+    callRef.current = null;
+
+    const connected = Boolean(call.connectedAt);
+    setHistory((h) => [
+      {
+        id: Date.now(),
+        userId: call.userId,
+        name: call.name,
+        mode: call.mode,
+        direction: call.isIncoming ? "incoming" : "outgoing",
+        missed: call.isIncoming && !connected,
+        duration: connected ? Math.floor((Date.now() - call.connectedAt) / 1000) : 0,
+        at: Date.now(),
+      },
+      ...h,
+    ]);
+    setActiveCall(null);
+    setIncomingCall(null);
   }, []);
+
+  const hangUp = () => {
+    socket?.emit("call:end", { callId: callRef.current?.callId });
+    closeCall();
+  };
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const onIncoming = ({ callId, from, name, mode }) => {
+      if (callRef.current || blockedRef.current.includes(name)) {
+        socket.emit("call:reject", { callId });
+        return;
+      }
+      callRef.current = { callId, userId: from, name, mode, isIncoming: true };
+      setShowPicker(false);
+      setIncomingCall(callRef.current);
+    };
+
+    const onAccepted = ({ callId }) => {
+      if (callRef.current?.callId !== callId) return;
+      callRef.current = { ...callRef.current, status: "connected", connectedAt: Date.now() };
+      setActiveCall(callRef.current);
+    };
+
+    const onEnded = ({ callId, reason }) => {
+      if (callRef.current?.callId !== callId) return;
+      if (reason === "Answered elsewhere") {
+        callRef.current = null;
+        setIncomingCall(null);
+        return;
+      }
+      setNotice(reason || "Call ended");
+      closeCall();
+    };
+
+    const onDisconnect = () => closeCall();
+
+    socket.on("call:incoming", onIncoming);
+    socket.on("call:accepted", onAccepted);
+    socket.on("call:ended", onEnded);
+    socket.on("disconnect", onDisconnect);
+
+    return () => {
+      socket.off("call:incoming", onIncoming);
+      socket.off("call:accepted", onAccepted);
+      socket.off("call:ended", onEnded);
+      socket.off("disconnect", onDisconnect);
+      // Leaving the page hangs up.
+      if (callRef.current) {
+        socket.emit("call:end", { callId: callRef.current.callId });
+        closeCall();
+      }
+    };
+  }, [socket, closeCall]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  const startCall = useCallback(
+    async (name, mode, userId) => {
+      setShowPicker(false);
+      if (!socket?.connected) return setNotice("Not connected. Refresh and try again.");
+
+      // Favorites and old history entries only have a name.
+      let to = userId;
+      if (!to) {
+        const contacts = await fetchContacts().catch(() => []);
+        to = contacts.find((c) => c.name === name)?.id;
+      }
+      if (!to) return setNotice(`${name} is not in your contacts`);
+      if (callRef.current) return;
+
+      const callId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      callRef.current = { callId, userId: to, name, mode, isIncoming: false, status: "ringing" };
+      setActiveCall(callRef.current);
+
+      socket.emit("call:invite", { callId, to, mode }, (res) => {
+        if (res?.success || callRef.current?.callId !== callId) return;
+        setNotice(res?.message || "Call failed");
+        closeCall();
+      });
+    },
+    [socket, closeCall]
+  );
 
   const handleDeleteCall = (id, e) => {
     e.stopPropagation();
     setHistory((prev) => prev.filter((h) => h.id !== id));
   };
 
-  const handleBlockUser = (name) => {
-    setBlockedUsers((prev) => [...prev, name]);
-    setIncomingCall(null);
+  const declineCall = () => {
+    socket?.emit("call:reject", { callId: callRef.current?.callId });
+    closeCall();
   };
 
-  const endCall = ({ connected, duration }) => {
-    const callName = activeCall?.name || incomingCall?.name;
-    const callMode = activeCall?.mode || incomingCall?.mode;
-    
-    if (callName && !blockedUsers.includes(callName)) {
-      setHistory((h) => [
-        {
-          id: Date.now(),
-          name: callName,
-          mode: callMode,
-          direction: activeCall ? "outgoing" : "incoming",
-          missed: !connected && incomingCall ? true : false,
-          duration: connected ? duration : 0,
-          at: Date.now(),
-          cancelled: !connected,
-        },
-        ...h,
-      ]);
-    }
-    setActiveCall(null);
+  const handleBlockUser = (name) => {
+    setBlockedUsers((prev) => [...prev, name]);
+    declineCall();
+  };
+
+  const acceptCall = () => {
+    if (!callRef.current) return;
+    socket?.emit("call:accept", { callId: callRef.current.callId });
+    callRef.current = { ...callRef.current, status: "connected", connectedAt: Date.now() };
+    setActiveCall(callRef.current);
     setIncomingCall(null);
   };
 
@@ -676,7 +744,7 @@ export default function Calls() {
 
                 <button
                   type="button"
-                  onClick={() => startCall(h.name, "voice")}
+                  onClick={() => startCall(h.name, "voice", h.userId)}
                   className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-white/[0.05] dark:text-slate-300 transition"
                   title="Voice call"
                 >
@@ -685,7 +753,7 @@ export default function Calls() {
 
                 <button
                   type="button"
-                  onClick={() => startCall(h.name, "video")}
+                  onClick={() => startCall(h.name, "video", h.userId)}
                   className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500 text-white hover:bg-indigo-600 transition shadow-md shadow-indigo-500/20"
                   title="Video call"
                 >
@@ -697,27 +765,24 @@ export default function Calls() {
         })}
       </div>
 
+      {notice && (
+        <p role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-lg">
+          {notice}
+        </p>
+      )}
+
       {showPicker && <Picker onClose={() => setShowPicker(false)} onCall={startCall} />}
 
       {incomingCall && (
         <IncomingCallModal
           call={incomingCall}
-          onAccept={() => {
-            setActiveCall(incomingCall);
-            setIncomingCall(null);
-          }}
-          onReject={() => {
-            setHistory((prev) => [
-              { id: Date.now(), name: incomingCall.name, mode: incomingCall.mode, direction: "incoming", missed: true, duration: 0, at: Date.now() },
-              ...prev
-            ]);
-            setIncomingCall(null);
-          }}
+          onAccept={acceptCall}
+          onReject={declineCall}
           onBlock={() => handleBlockUser(incomingCall.name)}
         />
       )}
 
-      {activeCall && <CallScreen call={activeCall} onEnd={endCall} />}
+      {activeCall && <CallScreen key={activeCall.callId} call={activeCall} onEnd={hangUp} />}
     </div>
   );
 }

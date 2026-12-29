@@ -4,11 +4,14 @@ const Group = require("../models/Group");
 const GroupMessage = require("../models/GroupMessage");
 
 const {
-  MAX_MEMBERS,
   createGroup,
   findUserGroup,
   getMemberRole,
 } = require("../services/groupService");
+
+// ============================================================
+// HELPERS
+// ============================================================
 
 const getUserId = (req) => {
   return (
@@ -16,6 +19,47 @@ const getUserId = (req) => {
     req.user?.id ||
     req.user?._id
   )?.toString();
+};
+
+const isValidId = (value) =>
+  mongoose.Types.ObjectId.isValid(
+    String(value || "")
+  );
+
+// Deleted groups (isActive: false) behave like groups that do not exist.
+const findActiveGroup = async (groupId, userId) => {
+  if (!isValidId(groupId) || !isValidId(userId)) {
+    return null;
+  }
+
+  const group = await findUserGroup(groupId, userId);
+
+  if (!group || group.isActive === false) {
+    return null;
+  }
+
+  return group;
+};
+
+// Sends "group:deleted" to the group's open chat room and to every
+// member's personal room. A socket in several rooms gets the event once.
+// Requires app.set("io", io) in server.js.
+const notifyGroupDeleted = (req, group) => {
+  const io = req.app.get("io");
+
+  if (!io) return;
+
+  const rooms = [
+    `group:${group._id}`,
+    ...group.members.map(
+      (member) =>
+        `user:${String(member.user?._id || member.user)}`
+    ),
+  ];
+
+  io.to(rooms).emit("group:deleted", {
+    groupId: String(group._id),
+  });
 };
 
 // ============================================================
@@ -57,16 +101,9 @@ const create = async (req, res) => {
       avatar,
     });
 
-    const populatedGroup =
-      await Group.findById(group._id)
-        .populate(
-          "owner",
-          "name username avatar email"
-        )
-        .populate(
-          "members.user",
-          "name username avatar email"
-        );
+    const populatedGroup = await Group.findById(group._id)
+      .populate("owner", "name username avatar email")
+      .populate("members.user", "name username avatar email");
 
     return res.status(201).json({
       success: true,
@@ -74,15 +111,11 @@ const create = async (req, res) => {
       group: populatedGroup,
     });
   } catch (error) {
-    console.error(
-      "Create group error:",
-      error
-    );
+    console.error("Create group error:", error);
 
     return res.status(500).json({
       success: false,
-      message: error.message ||
-        "Failed to create group",
+      message: error.message || "Failed to create group",
     });
   }
 };
@@ -102,27 +135,18 @@ const list = async (req, res) => {
       });
     }
 
-    const groups =
-      await Group.find({
-        isActive: true,
-        members: {
-          $elemMatch: {
-            user: userId,
-            banned: false,
-          },
+    const groups = await Group.find({
+      isActive: true,
+      members: {
+        $elemMatch: {
+          user: userId,
+          banned: false,
         },
-      })
-        .populate(
-          "owner",
-          "name username avatar"
-        )
-        .populate(
-          "members.user",
-          "name username avatar"
-        )
-        .sort({
-          lastActivityAt: -1,
-        });
+      },
+    })
+      .populate("owner", "name username avatar")
+      .populate("members.user", "name username avatar")
+      .sort({ lastActivityAt: -1 });
 
     return res.json({
       success: true,
@@ -130,10 +154,7 @@ const list = async (req, res) => {
       count: groups.length,
     });
   } catch (error) {
-    console.error(
-      "List groups error:",
-      error
-    );
+    console.error("List groups error:", error);
 
     return res.status(500).json({
       success: false,
@@ -151,23 +172,19 @@ const getOne = async (req, res) => {
     const userId = getUserId(req);
     const { groupId } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(groupId)) {
+    if (!isValidId(groupId)) {
       return res.status(400).json({
         success: false,
         message: "Invalid group ID",
       });
     }
 
-    const group = await findUserGroup(
-      groupId,
-      userId
-    );
+    const group = await findActiveGroup(groupId, userId);
 
     if (!group) {
       return res.status(404).json({
         success: false,
-        message:
-          "Group not found or access denied",
+        message: "Group not found or access denied",
       });
     }
 
@@ -187,10 +204,7 @@ const getOne = async (req, res) => {
       group,
     });
   } catch (error) {
-    console.error(
-      "Get group error:",
-      error
-    );
+    console.error("Get group error:", error);
 
     return res.status(500).json({
       success: false,
@@ -208,29 +222,21 @@ const update = async (req, res) => {
     const userId = getUserId(req);
     const { groupId } = req.params;
 
-    const group = await findUserGroup(
-      groupId,
-      userId
-    );
+    const group = await findActiveGroup(groupId, userId);
 
     if (!group) {
       return res.status(404).json({
         success: false,
-        message:
-          "Group not found or access denied",
+        message: "Group not found or access denied",
       });
     }
 
-    const role = getMemberRole(
-      group,
-      userId
-    );
+    const role = getMemberRole(group, userId);
 
     if (!["owner", "admin"].includes(role)) {
       return res.status(403).json({
         success: false,
-        message:
-          "Only owner or admin can update the group",
+        message: "Only owner or admin can update the group",
       });
     }
 
@@ -243,9 +249,7 @@ const update = async (req, res) => {
     ];
 
     allowedFields.forEach((field) => {
-      if (
-        req.body[field] !== undefined
-      ) {
+      if (req.body[field] !== undefined) {
         group[field] =
           typeof req.body[field] === "string"
             ? req.body[field].trim()
@@ -272,10 +276,7 @@ const update = async (req, res) => {
       group,
     });
   } catch (error) {
-    console.error(
-      "Update group error:",
-      error
-    );
+    console.error("Update group error:", error);
 
     return res.status(500).json({
       success: false,
@@ -291,45 +292,30 @@ const update = async (req, res) => {
 const removeMember = async (req, res) => {
   try {
     const userId = getUserId(req);
-    const { groupId, userId: memberId } =
-      req.params;
+    const { groupId, userId: memberId } = req.params;
 
-    const group = await findUserGroup(
-      groupId,
-      userId
-    );
+    const group = await findActiveGroup(groupId, userId);
 
     if (!group) {
       return res.status(404).json({
         success: false,
-        message:
-          "Group not found or access denied",
+        message: "Group not found or access denied",
       });
     }
 
-    const actorRole = getMemberRole(
-      group,
-      userId
-    );
+    const actorRole = getMemberRole(group, userId);
 
-    if (
-      !["owner", "admin"].includes(
-        actorRole
-      )
-    ) {
+    if (!["owner", "admin"].includes(actorRole)) {
       return res.status(403).json({
         success: false,
-        message:
-          "Only owner or admin can remove members",
+        message: "Only owner or admin can remove members",
       });
     }
 
-    const targetMember =
-      group.members.find(
-        (member) =>
-          member.user.toString() ===
-          memberId
-      );
+    const targetMember = group.members.find(
+      (member) =>
+        String(member.user?._id || member.user) === memberId
+    );
 
     if (!targetMember) {
       return res.status(404).json({
@@ -338,31 +324,23 @@ const removeMember = async (req, res) => {
       });
     }
 
-    if (
-      targetMember.role === "owner"
-    ) {
+    if (targetMember.role === "owner") {
       return res.status(400).json({
         success: false,
-        message:
-          "The group owner cannot be removed",
+        message: "The group owner cannot be removed",
       });
     }
 
-    if (
-      actorRole === "admin" &&
-      targetMember.role === "admin"
-    ) {
+    if (actorRole === "admin" && targetMember.role === "admin") {
       return res.status(403).json({
         success: false,
-        message:
-          "An admin cannot remove another admin",
+        message: "An admin cannot remove another admin",
       });
     }
 
     group.members = group.members.filter(
       (member) =>
-        member.user.toString() !==
-        memberId
+        String(member.user?._id || member.user) !== memberId
     );
 
     await group.save();
@@ -372,10 +350,7 @@ const removeMember = async (req, res) => {
       message: "Member removed successfully",
     });
   } catch (error) {
-    console.error(
-      "Remove member error:",
-      error
-    );
+    console.error("Remove member error:", error);
 
     return res.status(500).json({
       success: false,
@@ -393,23 +368,16 @@ const leave = async (req, res) => {
     const userId = getUserId(req);
     const { groupId } = req.params;
 
-    const group = await findUserGroup(
-      groupId,
-      userId
-    );
+    const group = await findActiveGroup(groupId, userId);
 
     if (!group) {
       return res.status(404).json({
         success: false,
-        message:
-          "Group not found or access denied",
+        message: "Group not found or access denied",
       });
     }
 
-    const role = getMemberRole(
-      group,
-      userId
-    );
+    const role = getMemberRole(group, userId);
 
     if (role === "owner") {
       return res.status(400).json({
@@ -421,8 +389,7 @@ const leave = async (req, res) => {
 
     group.members = group.members.filter(
       (member) =>
-        member.user.toString() !==
-        userId
+        String(member.user?._id || member.user) !== userId
     );
 
     await group.save();
@@ -432,10 +399,7 @@ const leave = async (req, res) => {
       message: "You left the group",
     });
   } catch (error) {
-    console.error(
-      "Leave group error:",
-      error
-    );
+    console.error("Leave group error:", error);
 
     return res.status(500).json({
       success: false,
@@ -448,15 +412,10 @@ const leave = async (req, res) => {
 // UPDATE MEMBER ROLE
 // ============================================================
 
-const updateMemberRole = async (
-  req,
-  res
-) => {
+const updateMemberRole = async (req, res) => {
   try {
     const userId = getUserId(req);
-    const { groupId, userId: memberId } =
-      req.params;
-
+    const { groupId, userId: memberId } = req.params;
     const { role } = req.body;
 
     const allowedRoles = [
@@ -473,38 +432,28 @@ const updateMemberRole = async (
       });
     }
 
-    const group = await findUserGroup(
-      groupId,
-      userId
-    );
+    const group = await findActiveGroup(groupId, userId);
 
     if (!group) {
       return res.status(404).json({
         success: false,
-        message:
-          "Group not found or access denied",
+        message: "Group not found or access denied",
       });
     }
 
-    const actorRole = getMemberRole(
-      group,
-      userId
-    );
+    const actorRole = getMemberRole(group, userId);
 
     if (actorRole !== "owner") {
       return res.status(403).json({
         success: false,
-        message:
-          "Only the owner can change member roles",
+        message: "Only the owner can change member roles",
       });
     }
 
-    const member =
-      group.members.find(
-        (item) =>
-          item.user.toString() ===
-          memberId
-      );
+    const member = group.members.find(
+      (item) =>
+        String(item.user?._id || item.user) === memberId
+    );
 
     if (!member) {
       return res.status(404).json({
@@ -516,8 +465,7 @@ const updateMemberRole = async (
     if (member.role === "owner") {
       return res.status(400).json({
         success: false,
-        message:
-          "Owner role cannot be changed",
+        message: "Owner role cannot be changed",
       });
     }
 
@@ -527,73 +475,71 @@ const updateMemberRole = async (
 
     return res.json({
       success: true,
-      message:
-        "Member role updated successfully",
+      message: "Member role updated successfully",
     });
   } catch (error) {
-    console.error(
-      "Update member role error:",
-      error
-    );
+    console.error("Update member role error:", error);
 
     return res.status(500).json({
       success: false,
-      message:
-        "Failed to update member role",
+      message: "Failed to update member role",
     });
   }
 };
 
 // ============================================================
-// DELETE GROUP
+// DELETE GROUP (owner only, soft delete)
 // ============================================================
 
-const deleteGroup = async (
-  req,
-  res
-) => {
+const deleteGroup = async (req, res) => {
   try {
     const userId = getUserId(req);
     const { groupId } = req.params;
 
-    const group = await Group.findOne({
-      _id: groupId,
-      owner: userId,
-      isActive: true,
-    });
+    if (!isValidId(groupId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid group ID",
+      });
+    }
+
+    const group = await findActiveGroup(groupId, userId);
 
     if (!group) {
       return res.status(404).json({
         success: false,
-        message:
-          "Group not found or only the owner can delete it",
+        message: "Group not found or access denied",
       });
     }
 
-    group.isActive = false;
+    if (String(group.owner) !== String(userId)) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the group owner can delete this group",
+      });
+    }
 
-    await group.save();
-
-    await GroupMessage.updateMany(
-      {
-        group: groupId,
-      },
-      {
-        $set: {
-          deleted: true,
-        },
-      }
+    // Soft delete: group list and every group route now ignore it.
+    await Group.updateOne(
+      { _id: group._id },
+      { $set: { isActive: false } }
     );
+
+    // Hide all messages of this group.
+    await GroupMessage.updateMany(
+      { group: group._id },
+      { $set: { deleted: true } }
+    );
+
+    notifyGroupDeleted(req, group);
 
     return res.json({
       success: true,
       message: "Group deleted successfully",
+      groupId: String(group._id),
     });
   } catch (error) {
-    console.error(
-      "Delete group error:",
-      error
-    );
+    console.error("Delete group error:", error);
 
     return res.status(500).json({
       success: false,
@@ -601,6 +547,10 @@ const deleteGroup = async (
     });
   }
 };
+
+// ============================================================
+// EXPORT
+// ============================================================
 
 module.exports = {
   create,
