@@ -101,8 +101,6 @@ const formatWhen = (ts) => {
 
 const now = Date.now();
 const INITIAL_HISTORY = [
-  { id: 1, name: "Alex Sharma", mode: "video", direction: "incoming", missed: false, duration: 754, at: now - 3600e3 },
-  { id: 2, name: "Sarah Wilson", mode: "voice", direction: "incoming", missed: true, duration: 0, at: now - 5 * 3600e3 },
   { id: 3, name: "Michael Chen", mode: "voice", direction: "outgoing", missed: false, duration: 132, at: now - 26 * 3600e3 },
   { id: 4, name: "Conexa Team", mode: "video", direction: "outgoing", missed: false, duration: 1860, at: now - 50 * 3600e3 },
 ];
@@ -449,10 +447,10 @@ export default function Calls() {
   const [showPicker, setShowPicker] = useState(false);
   const [favorites, setFavorites] = useState(() => {
     try {
-      const saved = localStorage.getItem("conexa_call_favorites");
-      return saved ? JSON.parse(saved) : ["Alex Sharma", "Sarah Wilson"];
+      const saved = localStorage.getItem("conexa_call_favorites_v2");
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return ["Alex Sharma", "Sarah Wilson"];
+      return [];
     }
   });
   const [blockedUsers, setBlockedUsers] = useState(() => {
@@ -474,7 +472,7 @@ export default function Calls() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("conexa_call_favorites", JSON.stringify(favorites));
+      localStorage.setItem("conexa_call_favorites_v2", JSON.stringify(favorites));
     } catch (err) {
       console.error("Failed to save favorites", err);
     }
