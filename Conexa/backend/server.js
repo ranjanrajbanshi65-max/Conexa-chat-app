@@ -235,7 +235,7 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/ai", aiRoutes);
 
 // CONVERSATION DETAILS
-app.use("/api/conversations", conversationDetailsRoutes);
+app.use("/api/conversations", ConversationDetailsRoutes);
 
 // GROUPS
 app.use("/api/groups", groupRoutes);
