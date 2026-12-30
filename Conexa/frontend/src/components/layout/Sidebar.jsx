@@ -87,7 +87,7 @@ function Sidebar({ mobile = false }) {
   const handleAddAccountSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch("http://localhost:5000/api/accounts/link", {
+          const res = await fetch(`${(import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "").replace(/\/api$/i, "")}/api/accounts/link`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

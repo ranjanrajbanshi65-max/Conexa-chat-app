@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import "./FriendSuggestions.css";
+import "./FriendSuggetions.css";
 
 // Zarurat ho to ye 2 cheezein badlein
 const API = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/(api\/?)?$/, "");

@@ -13,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 
+
+
 import { api, getUser } from "../../lib/Api";
 
 export default function AddFriendModal({

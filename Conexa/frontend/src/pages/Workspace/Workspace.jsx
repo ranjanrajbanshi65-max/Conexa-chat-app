@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import TeamPanel from "./TeamPanel";
 import RichText, { cleanHtml } from "./RichText";
 import DocExtras from "./DocExtras";
-import "./workspace.css";
+import "./Workspace.css";
 
-const API = "http://localhost:5000/api";
+const API_ROOT = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "").replace(/\/api$/i, "");
+const API = `${API_ROOT}/api`;
+
 const TYPES = {
   doc: { icon: "📄", label: "Document", ext: "doc" },
   note: { icon: "📝", label: "Note", ext: "txt" },

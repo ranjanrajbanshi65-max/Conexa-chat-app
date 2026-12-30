@@ -3,9 +3,10 @@ import { useAuth } from "../../context/AuthContext";
 import { SECTIONS, DEFAULTS } from "./settingsConfig";
 import { applyAppearance, readCache, CACHE_KEY } from "./Appearance";
 import { ACTIONS, ActionPanel } from "./Actions";
-import "./settings.css";
+import "./Settings.css";
 
-const API = "http://localhost:5000";
+const API = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "").replace(/\/api$/i, "");
+
 const ICONS = { account: "👤", privacy: "🔒", security: "🛡️", chat: "💬", groups: "👥", media: "🖼️",
   discover: "🧭", advanced: "⚙️", appearance: "🎨", notifications: "🔔" };
 const icon = (key) => ICONS[String(key).split("_")[0]] || "⚙️";

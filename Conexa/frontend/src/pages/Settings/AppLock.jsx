@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 const API = "http://localhost:5000";
 const FLAG = "conexa_locked";
-const getToken = () => localStorage.getItem("token") || localStorage.getItem("conexa_token");
+const API = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "").replace(/\/api$/i, "");
 
 async function api(path, body) {
   const res = await fetch(API + path, {
