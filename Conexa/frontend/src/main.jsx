@@ -7,7 +7,7 @@ import "./index.css";
 
 import { AuthProvider } from "./context/AuthContext";
 import { SocketProvider } from "./context/SocketContext";
-import { applyAppearance } from "./pages/settings/appearance";
+import { applyAppearance } from "./pages/Settings/Appearance";
 applyAppearance();
 
 
