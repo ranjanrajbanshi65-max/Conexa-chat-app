@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { SECTIONS, DEFAULTS } from "./settingsConfig";
-import { applyAppearance, readCache, CACHE_KEY } from "./appearance";
-import { ACTIONS, ActionPanel } from "./actions";
+import { applyAppearance, readCache, CACHE_KEY } from "./Appearance";
+import { ACTIONS, ActionPanel } from "./Actions";
 import "./settings.css";
 
 const API = "http://localhost:5000";

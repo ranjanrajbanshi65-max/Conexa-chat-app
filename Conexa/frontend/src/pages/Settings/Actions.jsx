@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { CACHE_KEY } from "./appearance";
+import { CACHE_KEY } from "./Appearance";
 
 /* ---------- field helpers ---------- */
 const text = (name, label, extra = {}) => ({ name, label, type: "text", required: true, ...extra });
