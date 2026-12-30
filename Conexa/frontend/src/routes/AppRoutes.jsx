@@ -23,7 +23,7 @@ import Register from "../pages/Auth/Register";
 // ============================================================
 
 import Chat from "../pages/Chat/Chat";
-import Messages from "../pages/Messages/Messages";
+import Messages from "../pages/messages/Messages";
 import Dashboard from "../pages/Dashboard/Dashboard";
 
 // ============================================================
