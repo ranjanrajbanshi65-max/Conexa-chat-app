@@ -38,8 +38,10 @@ import SuggestionsPopup from "./SuggestionsPopup";
 // ------------------------------------------------------------
 // API helper (contacts, search, friend requests)
 // ------------------------------------------------------------
-const RAW_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
-const API_URL = `${RAW_BASE.replace(/\/+$/, "").replace(/\/api$/, "")}/api`;
+const RAW_API = (import.meta.env.VITE_API_URL || "http://localhost:5000")
+  .replace(/\/+$/, "")
+  .replace(/\/api$/i, "");
+const API_URL = `${RAW_API}/api`;
 
 const TOKEN_KEYS = ["token", "accessToken", "conexaToken", "conexa_token", "authToken", "jwt"];
 
