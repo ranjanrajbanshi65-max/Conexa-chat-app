@@ -100,11 +100,7 @@ const formatWhen = (ts) => {
   return `${d.toLocaleDateString([], { month: "short", day: "numeric" })}, ${time}`;
 };
 
-const now = Date.now();
-const INITIAL_HISTORY = [
-  { id: 3, name: "Michael Chen", mode: "voice", direction: "outgoing", missed: false, duration: 132, at: now - 26 * 3600e3 },
-  { id: 4, name: "Conexa Team", mode: "video", direction: "outgoing", missed: false, duration: 1860, at: now - 50 * 3600e3 },
-];
+const INITIAL_HISTORY = [];v
 
 function Avatar({ name = "User", size = "md" }) {
   const sizes = {
