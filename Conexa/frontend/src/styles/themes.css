@@ -1,6 +1,7 @@
 /* =========================================================
-   Global themes
-   Set on <html> through data-theme (see src/lib/applyTheme.js)
+   Conexa themes
+   <html data-theme="..."> is set by src/lib/applyTheme.js
+   light = original design, other themes = full app theme
    ========================================================= */
 
 :root,
@@ -14,6 +15,7 @@
   --cx-accent: #6366f1;
   --cx-chat: #f6f7f9;
   --cx-bubble: #6366f1;
+  --background: var(--cx-bg);
 }
 
 :root[data-theme=dark] {
@@ -26,6 +28,7 @@
   --cx-accent: #6366f1;
   --cx-chat: #0b0f19;
   --cx-bubble: #6366f1;
+  --background: var(--cx-bg);
 }
 
 :root[data-theme=purple] {
@@ -38,6 +41,7 @@
   --cx-accent: #a855f7;
   --cx-chat: #1b1030;
   --cx-bubble: #a855f7;
+  --background: var(--cx-bg);
 }
 
 :root[data-theme=emerald] {
@@ -50,6 +54,7 @@
   --cx-accent: #10b981;
   --cx-chat: #06231c;
   --cx-bubble: #10b981;
+  --background: var(--cx-bg);
 }
 
 :root[data-theme=midnight-blue] {
@@ -62,6 +67,7 @@
   --cx-accent: #3b82f6;
   --cx-chat: #070d24;
   --cx-bubble: #3b82f6;
+  --background: var(--cx-bg);
 }
 
 :root[data-theme=black] {
@@ -74,6 +80,7 @@
   --cx-accent: #6366f1;
   --cx-chat: #000000;
   --cx-bubble: #6366f1;
+  --background: var(--cx-bg);
 }
 
 html,
@@ -81,4 +88,53 @@ body,
 #root {
   background: var(--cx-bg);
   color: var(--cx-ink);
+}
+
+/* =========================================================
+   Dark themes only: override the hard-coded rules in index.css
+   (light theme keeps the original look)
+   ========================================================= */
+
+:root[data-theme]:not([data-theme=light]) body,
+:root[data-theme]:not([data-theme=light]) #root {
+  background: var(--cx-bg) !important;
+  color: var(--cx-ink);
+}
+
+:root[data-theme]:not([data-theme=light]) aside {
+  background: var(--cx-card) !important;
+  border-color: var(--cx-line) !important;
+}
+
+:root[data-theme]:not([data-theme=light]) header {
+  background: var(--cx-card) !important;
+  border-color: var(--cx-line) !important;
+  color: var(--cx-ink);
+}
+
+:root[data-theme]:not([data-theme=light]) aside a:hover,
+:root[data-theme]:not([data-theme=light]) aside button:hover,
+:root[data-theme]:not([data-theme=light]) header a:hover,
+:root[data-theme]:not([data-theme=light]) header button:hover {
+  background: var(--cx-line) !important;
+  color: var(--cx-ink) !important;
+}
+
+:root[data-theme]:not([data-theme=light]) .cx-list.cx-list {
+  background: var(--cx-card) !important;
+  border-color: var(--cx-line) !important;
+}
+
+:root[data-theme]:not([data-theme=light]) .cx-list input {
+  background: var(--cx-bg) !important;
+  border-color: var(--cx-line) !important;
+  color: var(--cx-ink);
+}
+
+:root[data-theme]:not([data-theme=light]) .cx-thread.cx-thread {
+  background: var(--cx-chat) !important;
+}
+
+:root[data-theme]:not([data-theme=light]) button.bg-indigo-500 {
+  background: var(--cx-accent) !important;
 }

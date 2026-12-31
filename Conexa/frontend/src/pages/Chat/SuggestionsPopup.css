@@ -1,10 +1,10 @@
 .sp-overlay.sp-overlay { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); }
-.sp-panel.sp-panel { background: #fff; color: #0f172a; border-radius: 20px; }
+.sp-panel.sp-panel { background: var(--cx-card); color: var(--cx-ink); border-radius: 20px; }
 .sp-panel button.sp-primary { background: #e8467c; color: #fff; border-radius: 10px; }
 .sp-panel button.sp-primary:hover { background: #d12e67; }
-.sp-panel button.sp-secondary { background: #f1f5f9; color: #334155; border-radius: 10px; }
+.sp-panel button.sp-secondary { background: var(--cx-bg); color: var(--cx-ink); border-radius: 10px; }
 .sp-panel button.sp-secondary:hover { background: #e2e8f0; }
-.sp-panel .sp-card { border-color: #e2e8f0; }
+.sp-panel .sp-card { border-color: var(--cx-line); }
 .sp-panel .sp-avatar { background: #6d4a80; color: #fff; }
 .sp-panel .sp-note { color: #e8467c; }
 button.sp-open.sp-open { background: #fff1f5; color: #d12e67; border: 0; border-radius: 10px; }

@@ -5,7 +5,7 @@
   display: grid;
   grid-template-columns: 72px 360px minmax(0, 1fr);
   overflow: hidden;
-  background: #f7f8fc;
+  background: var(--cx-bg);
   color: #202124;
 }
 
@@ -20,7 +20,7 @@
   flex-direction: column;
   align-items: center;
   padding: 18px 10px;
-  background: #ffffff;
+  background: var(--cx-card);
   border-right: 1px solid #e9e9ef;
   z-index: 20;
 }
@@ -68,12 +68,12 @@
 }
 
 .message-sidebar button:hover {
-  background: #f2efff;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card));
   color: #7c5cfc;
 }
 
 .message-sidebar button.active {
-  background: #eee9ff;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card));
   color: #7c5cfc;
 }
 
@@ -129,7 +129,7 @@
 }
 
 .sidebar-add-friend {
-  background: #f3efff !important;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card)) !important;
   color: #7c5cfc !important;
 }
 
@@ -142,7 +142,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--cx-card);
   border-right: 1px solid #e7e7ed;
 }
 
@@ -195,7 +195,7 @@
   gap: 8px;
   border: 1px solid #e8e8ee;
   border-radius: 11px;
-  background: #f8f8fb;
+  background: var(--cx-bg);
   color: #999;
 }
 
@@ -236,12 +236,12 @@
 }
 
 .message-tabs button:hover {
-  background: #f4f2fb;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card));
   color: #6e4fec;
 }
 
 .message-tabs button.active {
-  background: #eeeaff;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card));
   color: #6e4fec;
   font-weight: 650;
 }
@@ -254,7 +254,7 @@
 
 .messages-quick-actions button {
   border: 1px solid #e8e8ee;
-  background: #fff;
+  background: var(--cx-card);
   color: #666;
   border-radius: 8px;
   padding: 7px 9px;
@@ -266,7 +266,7 @@
 .messages-quick-actions button:hover {
   border-color: #cfc7ff;
   color: #6e4fec;
-  background: #faf9ff;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card));
 }
 
 .messages-quick-actions .quick-add-friend {
@@ -290,7 +290,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #f8f9fc;
+  background: var(--cx-bg);
 }
 
 .empty-chat {
@@ -311,7 +311,7 @@
   justify-content: center;
   margin-bottom: 16px;
   border-radius: 22px;
-  background: #eeeaff;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card));
   font-size: 34px;
 }
 
@@ -342,7 +342,7 @@
 }
 
 .empty-chat-friends-button {
-  background: #fff;
+  background: var(--cx-card);
   color: #6e4fec;
   border: 1px solid #ddd7ff;
 }
@@ -369,7 +369,7 @@
 }
 
 .messages-notice {
-  background: #f2efff;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card));
   color: #6849ec;
 }
 
@@ -404,7 +404,7 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: 18px;
-  background: #fff;
+  background: var(--cx-card);
   box-shadow: 0 25px 70px rgba(0, 0, 0, 0.22);
 }
 
@@ -435,7 +435,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f8;
+  background: var(--cx-bg);
   color: #777;
   cursor: pointer;
 }
@@ -484,13 +484,13 @@
   padding: 0 12px;
   border: 1px solid #e5e5eb;
   border-radius: 10px;
-  background: #fafafd;
+  background: var(--cx-bg);
   color: #999;
 }
 
 .modal-search:focus-within {
   border-color: #bdb0ff;
-  background: #fff;
+  background: var(--cx-card);
   box-shadow: 0 0 0 3px rgba(124, 92, 252, 0.08);
 }
 
@@ -539,7 +539,7 @@
 }
 
 .modal-list-item:hover {
-  background: #f7f5ff;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card));
 }
 
 .modal-avatar {
@@ -551,7 +551,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: #e9e4ff;
+  background: color-mix(in srgb, var(--cx-accent) 12%, var(--cx-card));
   color: #6849ec;
   font-size: 12px;
   font-weight: 700;
@@ -744,7 +744,7 @@
   padding: 8px;
   border-radius: 9px;
   border: 1px solid #eee;
-  background: #fafafa;
+  background: var(--cx-bg);
   color: #555;
   font-size: 11px;
   cursor: pointer;
@@ -756,7 +756,7 @@
 
 .social-btn:hover {
   border-color: #d5cdfc;
-  background: #f8f6ff;
+  background: var(--cx-bg);
   color: #6e4fec;
 }
 
@@ -770,7 +770,7 @@
   padding: 12px;
   border: 1px solid #e9e5ff;
   border-radius: 11px;
-  background: #f8f6ff;
+  background: var(--cx-bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -933,7 +933,7 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: 18px;
-  background: white;
+  background: var(--cx-card);
   box-shadow: 0 25px 80px rgba(15, 23, 42, 0.2);
 }
 
@@ -966,7 +966,7 @@
   display: grid;
   place-items: center;
   color: #6f798b;
-  background: #f2f4f7;
+  background: var(--cx-bg);
   cursor: pointer;
 }
 
@@ -1006,7 +1006,7 @@
   gap: 8px;
   border: 1px solid #e0e4eb;
   border-radius: 11px;
-  background: #fafbfc;
+  background: var(--cx-bg);
   color: #8992a3;
 }
 
@@ -1059,7 +1059,7 @@ button.modal-list-item {
 }
 
 .modal-list-item:hover {
-  background: #f6f8fa;
+  background: var(--cx-bg);
 }
 
 .modal-avatar {
@@ -1153,7 +1153,7 @@ button.modal-list-item {
   border-radius: 15px;
   display: grid;
   place-items: center;
-  background: #f0f3f7;
+  background: var(--cx-bg);
 }
 
 .modal-empty strong {
@@ -1235,7 +1235,7 @@ button.modal-list-item {
   border-radius: 15px;
   display: grid;
   place-items: center;
-  background: #eef1f5;
+  background: var(--cx-bg);
   color: #566176;
 }
 
@@ -1267,7 +1267,7 @@ button.modal-list-item {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  background: white;
+  background: var(--cx-card);
   color: #3c4658;
   cursor: pointer;
   font-size: 10px;
@@ -1292,7 +1292,7 @@ button.modal-list-item {
   gap: 10px;
   text-align: left;
   border-radius: 11px;
-  background: #f5f7fa;
+  background: var(--cx-bg);
 }
 
 .invite-box strong,

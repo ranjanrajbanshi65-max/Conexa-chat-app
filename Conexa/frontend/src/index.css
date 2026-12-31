@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 :root {
   font-family:
@@ -10,8 +10,8 @@
     "Segoe UI",
     sans-serif;
 
-  color: #0f172a;
-  background: #f8fafc;
+  color: var(--cx-ink);
+  background: var(--cx-bg);
 }
 
 * {
@@ -28,8 +28,8 @@ body,
 
 body {
   min-width: 320px;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--cx-bg);
+  color: var(--cx-ink);
 }
 
 button,
@@ -108,7 +108,7 @@ header button:hover, header a:hover { background: rgba(43, 26, 63, 0.35) !import
 
 /* chat page */
 .cx-list.cx-list { background: #fff6f1; border-color: #fbdccf; }
-.cx-list input { background: #fff; border-color: #fbdccf; }
+.cx-list input { background: var(--cx-card); border-color: #fbdccf; }
 .cx-thread.cx-thread { background: linear-gradient(150deg, #fff4ec, #fdeaf2 55%, #f1eafd); }
 
 /* main buttons */
