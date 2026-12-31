@@ -8,6 +8,9 @@ import "./index.css";
 import { AuthProvider } from "./context/AuthContext";
 import { SocketProvider } from "./context/SocketContext";
 import { applyAppearance } from "./pages/Settings/Appearance";
+import "./styles/themes.css";
+import { loadSavedTheme } from "./lib/applyTheme";
+loadSavedTheme();
 applyAppearance();
 
 

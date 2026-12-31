@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { applyTheme } from "../../lib/applyTheme";
 import { 
   Search, User, Monitor, Bell, Shield, Lock, MessageSquare, 
   Video, Database, Cpu, HelpCircle, ChevronRight, Check, Sparkles 
@@ -10,6 +11,11 @@ export default function ConexaSettings() {
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
+
+  useEffect(() => {
+  const theme = settings?.appearance?.theme;
+  if (theme) applyTheme(theme);
+}, [settings?.appearance?.theme]);
 
   useEffect(() => {
     fetch("/api/settings", {

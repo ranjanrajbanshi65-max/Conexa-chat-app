@@ -1,0 +1,84 @@
+/* =========================================================
+   Global themes
+   Set on <html> through data-theme (see src/lib/applyTheme.js)
+   ========================================================= */
+
+:root,
+:root[data-theme=light] {
+  color-scheme: light;
+  --cx-bg: #f6f7f9;
+  --cx-card: #ffffff;
+  --cx-ink: #172033;
+  --cx-mute: #667085;
+  --cx-line: #e4e7ec;
+  --cx-accent: #6366f1;
+  --cx-chat: #f6f7f9;
+  --cx-bubble: #6366f1;
+}
+
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --cx-bg: #0b0f19;
+  --cx-card: #151b2b;
+  --cx-ink: #f1f5f9;
+  --cx-mute: #94a3b8;
+  --cx-line: #263247;
+  --cx-accent: #6366f1;
+  --cx-chat: #0b0f19;
+  --cx-bubble: #6366f1;
+}
+
+:root[data-theme=purple] {
+  color-scheme: dark;
+  --cx-bg: #1b1030;
+  --cx-card: #271845;
+  --cx-ink: #f3edff;
+  --cx-mute: #b9a8dd;
+  --cx-line: #43306b;
+  --cx-accent: #a855f7;
+  --cx-chat: #1b1030;
+  --cx-bubble: #a855f7;
+}
+
+:root[data-theme=emerald] {
+  color-scheme: dark;
+  --cx-bg: #06231c;
+  --cx-card: #0c3329;
+  --cx-ink: #e8fff6;
+  --cx-mute: #93c9b5;
+  --cx-line: #1d5345;
+  --cx-accent: #10b981;
+  --cx-chat: #06231c;
+  --cx-bubble: #10b981;
+}
+
+:root[data-theme=midnight-blue] {
+  color-scheme: dark;
+  --cx-bg: #070d24;
+  --cx-card: #101a3d;
+  --cx-ink: #eaf0ff;
+  --cx-mute: #97a6d4;
+  --cx-line: #25336a;
+  --cx-accent: #3b82f6;
+  --cx-chat: #070d24;
+  --cx-bubble: #3b82f6;
+}
+
+:root[data-theme=black] {
+  color-scheme: dark;
+  --cx-bg: #000000;
+  --cx-card: #0d0d0d;
+  --cx-ink: #f5f5f5;
+  --cx-mute: #9a9a9a;
+  --cx-line: #262626;
+  --cx-accent: #6366f1;
+  --cx-chat: #000000;
+  --cx-bubble: #6366f1;
+}
+
+html,
+body,
+#root {
+  background: var(--cx-bg);
+  color: var(--cx-ink);
+}
