@@ -2,7 +2,10 @@
 // Talks to the backend routes defined in routes/messageRoutes.js
 // Base path on the server: /api/messages
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const RAW_API = (import.meta.env.VITE_API_URL || "http://localhost:5000")
+  .replace(/\/+$/, "")
+  .replace(/\/api$/i, "");
+const API_URL = `${RAW_API}/api`;
 
 function getToken() {
   return (
