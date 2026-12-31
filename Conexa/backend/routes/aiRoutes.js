@@ -6,234 +6,143 @@ const SYSTEM_PROMPT =
   "You are Conexa AI, the personal AI assistant inside the Conexa communication app. " +
   "Help users with messages, writing, replies, summaries, translations, brainstorming, " +
   "questions, productivity, and general assistance. " +
-  "Be helpful, clear, friendly, and concise unless the user asks for more detail. " +
-  "You are running locally through Ollama, so never claim to be connected to Anthropic, OpenAI, Gemini, or another external AI service.";
+  "Be helpful, clear, friendly, and concise unless the user asks for more detail.";
 
-/*
-|--------------------------------------------------------------------------
-| Conexa AI - Local Ollama
-|--------------------------------------------------------------------------
-|
-| Browser
-|    ↓
-| POST /api/ai/chat
-|    ↓
-| Conexa Backend
-|    ↓
-| Ollama
-|    ↓
-| llama3.2
-|
-| No external API key is required.
-|--------------------------------------------------------------------------
-*/
+// Agar AI_MODEL env variable set nahi hai to ye model use hoga
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 router.post("/chat", protect, async (req, res) => {
   try {
-    const ollamaUrl =
-      process.env.OLLAMA_URL || "http://127.0.0.1:11434";
+    const apiKey = process.env.GEMINI_API_KEY;
+    const model = process.env.AI_MODEL || DEFAULT_MODEL;
 
-    const model =
-      process.env.AI_MODEL || "llama3.2";
+    if (!apiKey) {
+      console.error("GEMINI_API_KEY is not set");
+      return res.status(503).json({
+        message: "Conexa AI is not configured yet. Please try again later.",
+      });
+    }
 
     // --------------------------------------------------
     // Validate request
     // --------------------------------------------------
 
-    const raw = Array.isArray(req.body?.messages)
-      ? req.body.messages
-      : [];
+    const raw = Array.isArray(req.body?.messages) ? req.body.messages : [];
 
     let messages = raw
       .filter(
-        (message) =>
-          (message.role === "user" ||
-            message.role === "assistant") &&
-          typeof message.content === "string" &&
-          message.content.trim()
+        (m) =>
+          (m.role === "user" || m.role === "assistant") &&
+          typeof m.content === "string" &&
+          m.content.trim()
       )
       .slice(-20)
-      .map((message) => ({
-        role: message.role,
-        content: message.content.trim().slice(0, 4000),
+      .map((m) => ({
+        role: m.role,
+        content: m.content.trim().slice(0, 4000),
       }));
 
-    // Ollama conversation should start with user
-    while (
-      messages.length &&
-      messages[0].role !== "user"
-    ) {
+    // Conversation user se shuru honi chahiye
+    while (messages.length && messages[0].role !== "user") {
       messages.shift();
     }
 
     if (!messages.length) {
-      return res.status(400).json({
-        message: "Send a message first.",
-      });
+      return res.status(400).json({ message: "Send a message first." });
     }
 
-    if (
-      messages[messages.length - 1].role !== "user"
-    ) {
+    if (messages[messages.length - 1].role !== "user") {
       return res.status(400).json({
         message: "Your latest message must be from the user.",
       });
     }
 
+    // Gemini mein assistant ki jagah "model" role hota hai
+    const contents = messages.map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content }],
+    }));
+
     console.log("");
     console.log("==========================================");
-    console.log("           CONEXA LOCAL AI");
+    console.log("           CONEXA AI (GEMINI)");
     console.log("==========================================");
-    console.log("Provider : Ollama");
     console.log("Model    :", model);
-    console.log("URL      :", ollamaUrl);
-    console.log("Messages :", messages.length);
+    console.log("Messages :", contents.length);
     console.log("==========================================");
 
     // --------------------------------------------------
-    // Check Ollama
+    // Call Gemini
     // --------------------------------------------------
-
-    const tagsResponse = await fetch(
-      `${ollamaUrl}/api/tags`
-    );
-
-    if (!tagsResponse.ok) {
-      console.error(
-        "Ollama health check failed:",
-        tagsResponse.status
-      );
-
-      return res.status(503).json({
-        message:
-          "Conexa AI is not available. Please make sure Ollama is running.",
-      });
-    }
-
-    // --------------------------------------------------
-    // Send request to Ollama
-    // --------------------------------------------------
-
-    const ollamaMessages = [
-      {
-        role: "system",
-        content: SYSTEM_PROMPT,
-      },
-      ...messages,
-    ];
 
     const response = await fetch(
-      `${ollamaUrl}/api/chat`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
         },
-
         body: JSON.stringify({
-          model,
-          messages: ollamaMessages,
-          stream: false,
-          options: {
+          systemInstruction: {
+            parts: [{ text: SYSTEM_PROMPT }],
+          },
+          contents,
+          generationConfig: {
             temperature: 0.7,
           },
         }),
       }
     );
 
-    const responseText = await response.text();
-
-    let data;
-
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      console.error(
-        "Ollama returned invalid JSON:",
-        responseText
-      );
-
-      return res.status(502).json({
-        message:
-          "Conexa AI returned an invalid response.",
-      });
-    }
-
-    // --------------------------------------------------
-    // Ollama error
-    // --------------------------------------------------
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      console.error("");
-      console.error("==========================================");
-      console.error("        CONEXA LOCAL AI ERROR");
-      console.error("==========================================");
-      console.error("HTTP Status:", response.status);
-      console.error(
-        "Error:",
-        data?.error || "Unknown Ollama error"
-      );
-      console.error("==========================================");
-      console.error("");
+      console.error("Gemini error:", response.status, data?.error?.message);
+
+      if (response.status === 429) {
+        return res.status(429).json({
+          message: "Too many AI requests. Please wait a moment and try again.",
+        });
+      }
 
       return res.status(502).json({
-        message:
-          data?.error ||
-          "The local AI service returned an error.",
+        message: data?.error?.message || "Conexa AI returned an error.",
       });
     }
 
     // --------------------------------------------------
-    // Extract response
+    // Extract reply
     // --------------------------------------------------
 
-    const reply =
-      data?.message?.content?.trim() || "";
+    const reply = (data?.candidates?.[0]?.content?.parts || [])
+      .filter((p) => !p.thought)
+      .map((p) => p.text || "")
+      .join("")
+      .trim();
 
     if (!reply) {
       console.error(
-        "Ollama returned an empty response."
+        "Gemini empty response:",
+        JSON.stringify(data).slice(0, 500)
       );
 
       return res.status(502).json({
         message:
-          "Conexa AI returned an empty response.",
+          "Conexa AI returned an empty response. Try rephrasing your message.",
       });
     }
-
-    console.log("✅ Conexa local AI response received");
-    console.log("");
 
     return res.json({
       reply,
-      provider: "ollama",
+      provider: "gemini",
       model,
     });
   } catch (error) {
-    console.error("");
-    console.error("==========================================");
-    console.error("        CONEXA LOCAL AI CONNECTION ERROR");
-    console.error("==========================================");
-    console.error("Name   :", error.name);
-    console.error("Message:", error.message);
-    console.error("==========================================");
-    console.error("");
-
-    // Common Ollama connection failure
-    if (
-      error.code === "ECONNREFUSED" ||
-      error.cause?.code === "ECONNREFUSED"
-    ) {
-      return res.status(503).json({
-        message:
-          "Ollama is not running. Please start Ollama and try again.",
-      });
-    }
+    console.error("Conexa AI error:", error.name, error.message);
 
     return res.status(500).json({
-      message:
-        "Something went wrong while contacting Conexa AI.",
+      message: "Something went wrong while contacting Conexa AI.",
     });
   }
 });
